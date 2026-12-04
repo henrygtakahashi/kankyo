@@ -18,12 +18,13 @@ async function createOwner() {
 
 async function page(path: string) {
   const res = await kankyo.request(path);
-  return { status: res.status, location: res.headers.get("location"), body: await res.text() };
+  const body = await res.text();
+  return { status: res.status, location: res.headers.get("location"), webApp: body.includes(WEB_APP_MARKER) };
 }
 
 describe("before first run", () => {
   it("serves the first-run page and sends every other page to it", async () => {
-    expect(await page("/setup")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/setup")).toMatchObject({ status: 200, webApp: true });
     expect(await page("/")).toMatchObject({ status: 302, location: "/setup" });
     expect(await page("/login")).toMatchObject({ status: 302, location: "/setup" });
   });
@@ -33,14 +34,14 @@ describe("without a session", () => {
   beforeEach(createOwner);
 
   it("serves the login page and sends every other page to it", async () => {
-    expect(await page("/login")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/login")).toMatchObject({ status: 200, webApp: true });
     expect(await page("/")).toMatchObject({ status: 302, location: "/login" });
     expect(await page("/activity?x=1")).toMatchObject({ status: 302, location: "/login" });
     expect(await page("/setup")).toMatchObject({ status: 302, location: "/login" });
   });
 
   it("never serves the app's HTML for a protected page", async () => {
-    expect((await page("/")).body).not.toContain(WEB_APP_MARKER);
+    expect((await page("/")).webApp).toBe(false);
   });
 
   it("refuses every API route except access, setup and login", async () => {
@@ -65,8 +66,8 @@ describe("with a session", () => {
   });
 
   it("serves the Board and any other page of the app", async () => {
-    expect(await page("/")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
-    expect(await page("/activity")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/")).toMatchObject({ status: 200, webApp: true });
+    expect(await page("/activity")).toMatchObject({ status: 200, webApp: true });
   });
 
   it("sends the login and first-run pages to the Board", async () => {

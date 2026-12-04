@@ -16,7 +16,7 @@ const repoRoot = resolve(fileURLToPath(import.meta.url), "../../../..");
 const env = process.env;
 
 const logger = createLogger((line) => process.stdout.write(`${line}\n`));
-const kankyo = await createKankyo({
+const kankyo = createKankyo({
   databasePath: join(env.KANKYO_DATA_DIR ?? join(repoRoot, "data"), "kankyo.db"),
   keysPath: env.KANKYO_KEYS_DIR ?? join(repoRoot, "keys"),
   webRoot: env.KANKYO_WEB_ROOT ?? join(repoRoot, "apps/web/dist"),
@@ -33,6 +33,9 @@ const server = serve({ fetch: kankyo.app.fetch, hostname, port }, (info) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     logger.info("shutdown", { signal });
-    server.close(() => void kankyo.close().then(() => process.exit(0)));
+    server.close(() => {
+      kankyo.close();
+      process.exit(0);
+    });
   });
 }

@@ -51,7 +51,7 @@ export interface Harness {
   /** Every response received, so secrets can be checked across a scenario. */
   responses: { status: number; headers: Headers; body: string }[];
   /** Stops the server and starts a new one on the same database and keys. */
-  restart: () => Promise<void>;
+  restart: () => void;
   /** A fresh browser: same server, empty cookie jar. */
   newBrowser: () => Pick<Harness, "client" | "request">;
   close: () => Promise<void>;
@@ -81,11 +81,11 @@ export async function startKankyo(): Promise<Harness> {
       logger: createLogger((line) => logs.push(line)),
     });
   };
-  let kankyo = await boot();
+  let kankyo = boot();
 
   const browser = () => {
     const jar = new CookieJar();
-    const fetchThroughJar = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchThroughJar = async (input: string | URL | Request, init?: RequestInit) => {
       const req = new Request(input, init);
       const cookie = jar.header();
       if (cookie) req.headers.set("cookie", cookie);
@@ -114,12 +114,12 @@ export async function startKankyo(): Promise<Harness> {
     request: first.request,
     responses,
     newBrowser: browser,
-    restart: async () => {
-      await kankyo.close();
-      kankyo = await boot();
+    restart: () => {
+      kankyo.close();
+      kankyo = boot();
     },
     close: async () => {
-      await kankyo.close();
+      kankyo.close();
       await rm(dir, { recursive: true, force: true });
     },
   };

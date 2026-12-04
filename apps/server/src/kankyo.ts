@@ -18,7 +18,7 @@ export interface KankyoDeps {
 }
 
 /** Builds a complete Kankyō server from its dependencies, without listening on a port. */
-export async function createKankyo(deps: KankyoDeps) {
+export function createKankyo(deps: KankyoDeps) {
   const { clock, logger } = deps;
   const db = openDatabase(deps.databasePath);
   loadOrCreateMasterKey(deps.keysPath);
@@ -34,7 +34,7 @@ export async function createKankyo(deps: KankyoDeps) {
   const app = buildApp(ctx, deps.webRoot);
   return {
     app,
-    close: async () => {
+    close: () => {
       db.close();
     },
   };

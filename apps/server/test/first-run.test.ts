@@ -24,7 +24,7 @@ describe("first start", () => {
     const firstCode = setupCodeFrom(kankyo.bootLogs());
     const keyBefore = await stat(join(kankyo.dir, "keys", "master.key"));
 
-    await kankyo.restart();
+    kankyo.restart();
 
     const secondCode = setupCodeFrom(kankyo.bootLogs());
     expect(secondCode).toBeDefined();
@@ -98,7 +98,7 @@ describe("setup", () => {
     const code = setupCodeFrom(kankyo.bootLogs())!;
     await kankyo.client.api.setup.$post({ json: { code, ...owner } });
 
-    await kankyo.restart();
+    kankyo.restart();
 
     expect(kankyo.bootLogs().length).toBeGreaterThan(0);
     expect(kankyo.bootLogs().join("\n")).not.toMatch(/setup code/i);
@@ -108,7 +108,7 @@ describe("setup", () => {
 
   it("refuses a code from an earlier start", async () => {
     const oldCode = setupCodeFrom(kankyo.bootLogs())!;
-    await kankyo.restart();
+    kankyo.restart();
 
     const res = await kankyo.client.api.setup.$post({ json: { code: oldCode, ...owner } });
 

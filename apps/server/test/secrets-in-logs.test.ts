@@ -25,7 +25,7 @@ describe("the password in the logs", () => {
     const login = await kankyo.client.api.login.$post({ json: { username: "owner", password } });
     const token = login.headers.getSetCookie()[0]!.split(";")[0]!.split("=")[1]!;
     await kankyo.client.api.logout.$post();
-    await kankyo.restart();
+    kankyo.restart();
 
     const log = kankyo.logs.join("\n");
     expect(kankyo.logs.length).toBeGreaterThan(3);

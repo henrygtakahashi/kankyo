@@ -73,7 +73,7 @@ describe("login", () => {
   it("stores only the token's hash, never the token itself", async () => {
     const res = await kankyo.client.api.login.$post({ json: owner });
     const { token } = sessionCookie(res)!;
-    await kankyo.restart(); // flushes SQLite's write-ahead log into the database file
+    kankyo.restart(); // flushes SQLite's write-ahead log into the database file
 
     const dataDir = join(kankyo.dir, "data");
     for (const file of await readdir(dataDir)) {

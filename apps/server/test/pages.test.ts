@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setupCodeFrom, startKankyo, WEB_APP_MARKER, type Harness } from "./support/harness.js";
+
+const owner = { username: "owner", password: "correct horse battery staple" };
+
+let kankyo: Harness;
+beforeEach(async () => {
+  kankyo = await startKankyo();
+});
+afterEach(async () => {
+  await kankyo.close();
+});
+
+async function createOwner() {
+  const code = setupCodeFrom(kankyo.bootLogs())!;
+  await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+}
+
+async function page(path: string) {
+  const res = await kankyo.request(path);
+  return { status: res.status, location: res.headers.get("location"), body: await res.text() };
+}
+
+describe("before first run", () => {
+  it("serves the first-run page and sends every other page to it", async () => {
+    expect(await page("/setup")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/")).toMatchObject({ status: 302, location: "/setup" });
+    expect(await page("/login")).toMatchObject({ status: 302, location: "/setup" });
+  });
+});
+
+describe("without a session", () => {
+  beforeEach(createOwner);
+
+  it("serves the login page and sends every other page to it", async () => {
+    expect(await page("/login")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/")).toMatchObject({ status: 302, location: "/login" });
+    expect(await page("/activity?x=1")).toMatchObject({ status: 302, location: "/login" });
+    expect(await page("/setup")).toMatchObject({ status: 302, location: "/login" });
+  });
+
+  it("never serves the app's HTML for a protected page", async () => {
+    expect((await page("/")).body).not.toContain(WEB_APP_MARKER);
+  });
+
+  it("refuses every API route except access, setup and login", async () => {
+    for (const path of ["/api/me", "/api/board", "/api/anything/else"]) {
+      const res = await kankyo.request(path);
+      expect(res.status, path).toBe(401);
+      expect(await res.json()).toEqual({ error: "unauthenticated" });
+    }
+    expect((await kankyo.request("/api/access")).status).toBe(200);
+  });
+
+  it("serves the app's static assets so the login page can load", async () => {
+    const res = await kankyo.request("/assets/app.js");
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("with a session", () => {
+  beforeEach(async () => {
+    await createOwner();
+    await kankyo.client.api.login.$post({ json: owner });
+  });
+
+  it("serves the Board and any other page of the app", async () => {
+    expect(await page("/")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+    expect(await page("/activity")).toMatchObject({ status: 200, body: expect.stringContaining(WEB_APP_MARKER) });
+  });
+
+  it("sends the login and first-run pages to the Board", async () => {
+    expect(await page("/login")).toMatchObject({ status: 302, location: "/" });
+    expect(await page("/setup")).toMatchObject({ status: 302, location: "/" });
+  });
+
+  it("answers an unknown API route with 404", async () => {
+    expect((await kankyo.request("/api/anything/else")).status).toBe(404);
+  });
+
+  it("stops serving pages once logged out", async () => {
+    await kankyo.client.api.logout.$post();
+    expect(await page("/")).toMatchObject({ status: 302, location: "/login" });
+  });
+});

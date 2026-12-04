@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hc } from "hono/client";
@@ -57,8 +57,15 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
+/** Marks the stand-in for the built web app's index.html. */
+export const WEB_APP_MARKER = "<!-- kankyo web app -->";
+
 export async function startKankyo(): Promise<Harness> {
   const dir = await mkdtemp(join(tmpdir(), "kankyo-test-"));
+  const webRoot = join(dir, "web");
+  await mkdir(join(webRoot, "assets"), { recursive: true });
+  await writeFile(join(webRoot, "index.html"), `<!doctype html>${WEB_APP_MARKER}<div id="root"></div>`);
+  await writeFile(join(webRoot, "assets", "app.js"), "console.log('kankyo')");
   const clock = new FakeClock();
   const logs: string[] = [];
   const responses: Harness["responses"] = [];
@@ -69,6 +76,7 @@ export async function startKankyo(): Promise<Harness> {
     return createKankyo({
       databasePath: join(dir, "data", "kankyo.db"),
       keysPath: join(dir, "keys"),
+      webRoot,
       clock,
       logger: createLogger((line) => logs.push(line)),
     });

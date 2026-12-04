@@ -11,6 +11,8 @@ export interface KankyoDeps {
   databasePath: string;
   /** Folder holding the master key, normally /keys (excluded from backups) */
   keysPath: string;
+  /** The built web app (apps/web/dist) */
+  webRoot: string;
   clock: Clock;
   logger: Logger;
 }
@@ -29,7 +31,7 @@ export async function createKankyo(deps: KankyoDeps) {
     logger.setupCode(ctx.setup.code);
   }
 
-  const app = buildApp(ctx);
+  const app = buildApp(ctx, deps.webRoot);
   return {
     app,
     close: async () => {

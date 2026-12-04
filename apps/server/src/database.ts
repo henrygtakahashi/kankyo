@@ -14,9 +14,12 @@ export function openDatabase(path: string): Database {
   return db;
 }
 
+export function schemaVersion(db: Database): number {
+  return (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+}
+
 function migrate(db: Database): void {
-  const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
-  for (let version = row.user_version; version < migrations.length; version++) {
+  for (let version = schemaVersion(db); version < migrations.length; version++) {
     db.exec("BEGIN");
     try {
       db.exec(migrations[version]!);

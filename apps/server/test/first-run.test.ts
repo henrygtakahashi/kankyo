@@ -76,6 +76,36 @@ describe("setup", () => {
     expect(again.status).toBe(403);
   });
 
+  it("refuses every setup request once a user exists", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+    await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+
+    const attempts = [
+      await kankyo.client.api.setup.code.$post({ json: { code } }),
+      await kankyo.client.api.setup.$post({ json: { code, ...owner } }),
+      await kankyo.request("/api/setup", { method: "POST", body: "not json" }),
+      await kankyo.request("/api/setup"),
+      await kankyo.request("/api/setup/anything", { method: "PUT" }),
+    ];
+
+    for (const res of attempts) {
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "setup_closed" });
+    }
+  });
+
+  it("once a user exists, a restart neither generates nor prints a setup code", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+    await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+
+    await kankyo.restart();
+
+    expect(kankyo.bootLogs().length).toBeGreaterThan(0);
+    expect(kankyo.bootLogs().join("\n")).not.toMatch(/setup code/i);
+    const res = await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+    expect(res.status).toBe(403);
+  });
+
   it("refuses a code from an earlier start", async () => {
     const oldCode = setupCodeFrom(kankyo.bootLogs())!;
     await kankyo.restart();

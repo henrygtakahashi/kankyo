@@ -1,7 +1,7 @@
 import { hasUser } from "./access.js";
 import { buildApp, type AppContext } from "./app.js";
 import type { Clock } from "./clock.js";
-import { openDatabase } from "./database.js";
+import { openDatabase, schemaVersion } from "./database.js";
 import type { Logger } from "./logger.js";
 import { loadOrCreateMasterKey } from "./master-key.js";
 import { generateSetupCode } from "./setup-code.js";
@@ -22,7 +22,9 @@ export async function createKankyo(deps: KankyoDeps) {
   loadOrCreateMasterKey(deps.keysPath);
 
   const ctx: AppContext = { db, clock, logger, setup: { code: null } };
-  if (!hasUser(ctx)) {
+  const firstRun = !hasUser(ctx);
+  logger.info("boot: database ready", { schemaVersion: schemaVersion(db), firstRun });
+  if (firstRun) {
     ctx.setup.code = generateSetupCode();
     logger.setupCode(ctx.setup.code);
   }

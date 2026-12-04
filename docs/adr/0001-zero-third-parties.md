@@ -1,0 +1,3 @@
+# Zero third parties
+
+No data leaves the homelab for an external service. That rules out analytics, Sentry or any hosted error tracking (errors stay in local logs), CDNs (fonts, service icons and every other asset ship in the build), and cloud builds or OTA updates (the APK is built locally with `npx expo run:android` or `eas build --local`, with no EAS Update). Expo CLI telemetry is turned off with `EXPO_NO_TELEMETRY=1` in development and CI. Android push goes through a self-hosted ntfy server reached over the WireGuard tunnel, received by the F-Droid build of the ntfy app, which doesn't use Firebase. We accept losing convenient tooling in exchange for a homelab whose data never reaches anyone else.

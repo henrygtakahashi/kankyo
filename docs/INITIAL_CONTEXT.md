@@ -1,0 +1,190 @@
+# Kankyō: initial context
+
+> Vocabulary in `GLOSSARY.md` and decisions in `docs/adr/` take precedence over the
+> wording here (for example, "integration" below often means what the glossary calls an
+> Instance).
+
+## What it is
+Kankyō (環境, "environment") is a homelab dashboard, with a web version and a native Android app.
+It connects to the homelab's applications through their APIs, shows their data on a
+configurable home screen, and lets me trigger actions on those applications directly.
+Initial user: me (one homelab, one user). Multi-user comes later.
+Platforms: web and Android. **There will be no iOS app.**
+
+Working tagline: "Your homelab's environment."
+
+## Competition and differentiation
+Homepage (YAML config), Homarr (drag-and-drop GUI, database), Glance (feeds).
+Customizable widgets alone don't set it apart.
+
+**In the MVP:**
+1. Overall health status ("is everything OK?")
+2. Last known state when a service goes down ("4 min ago")
+3. Actions as first-class citizens (command palette, confirmation for destructive actions)
+4. Integrations as pluggable adapters (manifest + credentials + widgets + actions)
+5. User-built widgets on the web home screen: for each app, the user picks which data and
+   actions go into the widget and places widgets on a snapping grid, keyboard included
+
+**After the MVP:**
+- Android app (screens, quick actions, push via ntfy, phone home-screen widgets)
+- Event timeline across all apps
+
+**Dropped:**
+- YAML configuration (and the visual editor that exported/imported YAML)
+- iOS app
+
+## Architecture (tentative decision)
+The browser never talks to the APIs directly (CORS, self-signed certificates, exposed secrets).
+A server of its own runs in the homelab, stores the credentials and normalizes the data.
+Web and Android consume the same server.
+
+Monorepo:
+- apps/server: Hono on Node.js (LTS), adapters, credentials, cache, events
+- apps/web: Vite + React + TanStack Router, served by the server itself
+- apps/mobile: Expo, Android only
+- packages/core: shared types and schemas (zod) for widgets and actions
+The web client is typed through Hono RPC (`hc`), using the same schemas from `packages/core`.
+
+Data: **SQLite is the single source of truth** (integrations, encrypted credentials,
+widgets, layout, audit log). Migrations are versioned in the repository.
+
+Distribution: a single Docker container, with two separate volumes:
+- `/data`: SQLite database (included in backups)
+- `/keys`: master key (**excluded** from backups)
+
+## Privacy
+Principle: **zero third parties.** No data leaves the homelab for external services.
+
+- No analytics, no Sentry, no external error tracking. Errors stay in local logs.
+- No CDN: fonts, service icons and every asset are bundled in the build.
+- No cloud builds or OTA: the APK is built locally (`npx expo run:android` or
+  `eas build --local`). No EAS Update.
+- Expo CLI telemetry disabled: `EXPO_NO_TELEMETRY=1` in development and CI.
+- Android push via self-hosted ntfy, received through the WireGuard tunnel.
+  ntfy app installed from F-Droid: the F-Droid flavor doesn't use Firebase. With a
+  self-hosted server the app keeps its own connection open (instant delivery).
+- **Pi-hole data is browsing history.** Therefore:
+  - domains never appear in Kankyō's logs;
+  - domains never appear in notification text (the lock screen shows everything);
+  - cache and timeline have a defined retention (e.g. events for 30 days), then deleted;
+  - "top domains" only on demand, with no history kept by Kankyō.
+- Kankyō's logs contain no secrets, SIDs or tokens (masked).
+
+## Security
+Threat model: Kankyō is never exposed to the internet (access only from the home network
+and through WireGuard). The defenses below cover other devices on the LAN/VPN, XSS and
+leaked backups.
+
+**First run**
+- On first start, Kankyō generates a **setup code** and writes it to the container log.
+  The first-run screen asks for that code before creating the login password, so another
+  device on the network can't claim the installation before I do.
+- The code works once and expires once the password is created.
+
+**Access to Kankyō**
+- Web: password login (argon2id hash) + session cookie `HttpOnly`, `Secure`,
+  `SameSite=Strict`. Never a token in `localStorage`.
+- CSRF protection on state-changing routes (actions). CORS closed: same origin only.
+- Security headers (strict CSP, no third-party scripts).
+- Login rate limiting.
+- Android: a per-device token, stored in `expo-secure-store`, revocable on the server.
+
+**Integration credentials**
+- Set up from the UI: app list → pick the app → URL and password → **test connection**
+  → save.
+- The server encrypts the credential (AES-256-GCM) with the master key and stores it in SQLite.
+- The secret **never goes back to the browser**. The UI only shows "password saved on DD/MM"
+  and allows: test the connection again, delete, and add another one.
+- **Master key:** generated by Kankyō on first start, written to `/keys` with `0600`
+  permissions. No Docker secrets and no environment variable.
+- `/keys` is excluded from backups (restic): a leaked backup only contains encrypted
+  credentials. If the key is lost, the credentials just need to be entered again.
+- Database backup from a consistent copy (SQLite `VACUUM INTO` or `.backup` before restic),
+  never the file copied in the middle of a write.
+- Least privilege per integration. "Read-only" is a Kankyō rule, not a property of the
+  credential, so each credential is chosen to carry as little power as possible:
+
+| Integration | Credential | Actual power |
+|---|---|---|
+| Pi-hole | App password (no `app_sudo`) | Read + blocking on/off (verified 2026-11-29) |
+| Syncthing | API key | **Full** control of Syncthing (no read-only key exists) |
+| Navidrome | Dedicated non-admin user | Library read |
+| Docker | docker-socket-proxy | Only the endpoints allowed in the proxy |
+
+- TLS: per-instance certificate pinning when self-signed. Never disable verification
+  globally.
+
+**Actions**
+- Instances are read-only by default; actions are switched on per Instance (ADR-0008).
+- Each action declares a risk level (safe / confirm / dangerous).
+- Every action is audited from the very first one, in SQLite: what, when, from which
+  device, result.
+
+**Container and host**
+- Kankyō container runs as a non-root user, read-only filesystem
+  (except `/data` and `/keys`), no extra privileges.
+- docker-socket-proxy: read-only in the MVP. Write endpoints (e.g. restart) are enabled one
+  by one, when the matching action exists.
+- Dependencies pinned (lockfile) and updates reviewed.
+
+## MVP integrations (in order)
+Pi-hole → Syncthing → Docker (via docker-socket-proxy, instead of Dockge's fragile API)
+→ Navidrome → system metrics (Glances, instead of Cockpit).
+Dockge and Cockpit are links only.
+
+## Focus of this session: Pi-hole as the first vertical slice
+Goal: one end-to-end slice. Set up the Pi-hole connection, have the server fetch the data,
+show it in a widget on the web, and make one action work.
+
+**Step 0 (done, 2026-11-29):** verified with `curl` that the app password, without
+`app_sudo`, can pause blocking. Sequence: `POST /api/auth` → SID; `GET /api/dns/blocking`
+→ `{"blocking":"enabled","timer":null}`; `POST /api/dns/blocking` with
+`{"blocking": false, "timer": 30}` → `{"blocking":"disabled","timer":30}`;
+`DELETE /api/auth` to log out.
+Without a SID, every endpoint answers `401 unauthorized`.
+
+What I know about the API (v6):
+- REST, documented by Pi-hole itself at /api/docs
+- Session auth: POST /api/auth with the password (or app password) returns a SID, sent with
+  the following requests. The session expires, so the server must renew it.
+- An app password can't change configuration without `app_sudo`
+- Sessions are a limited resource: the server keeps and reuses one SID per instance,
+  re-authenticates only when it expires, and logs out (`DELETE /api/auth`) on shutdown.
+  Never one login per poll.
+
+**In the slice:**
+- First run (setup code in the log + username and password creation) and login with a
+  session cookie (30-day sliding and 90-day absolute expiry, "log out everywhere")
+- SQLite with migrations; master key generated in `/keys`
+- Pi-hole setup from the UI (URL + password, test connection, save encrypted),
+  with an instance `id` in the data model from day one
+- Server-side polling every 15 s, Snapshot saved in SQLite on every successful read,
+  SID renewal
+- Default Widget, created when the Instance is saved: total queries, % blocked,
+  blocking status (including the time left on a pause)
+- Action: pause blocking for 5/15/30 min and resume, with an audit entry (both Risk level
+  safe; Pi-hole's `timer` is in seconds)
+- Visible error states: "down · last data X min ago" and "invalid password"
+- Tests with recorded responses from the real Pi-hole (no sensitive data) + a fake server for
+  errors and expired sessions
+
+**Out of the slice:** user-built widgets and grid placement, multiple instances,
+top domains/clients, timeline, command palette, Android app, notifications.
+
+## Open questions (answered 2026-12-04)
+All answered in a grilling session; the terms are in `GLOSSARY.md`, the lasting decisions in
+`docs/adr/`.
+- ~~Vocabulary~~: App, Integration, Instance, Credential, Capability (Data point | Action),
+  Widget, Board, Status, Health, Snapshot, Link. See `GLOSSARY.md`.
+- ~~Multiple instances~~: yes in the model (Instance `id`, user-given name); one in the slice UI.
+- ~~Polling or push~~: polling at an interval each Integration declares (15 s for Pi-hole), not
+  user-editable in the slice. The Snapshot is saved in SQLite on every successful read; Status
+  is in memory only and unknown until the first poll after a restart.
+- ~~Declaring capabilities~~: typed declarations in code (ADR-0011). Data point value kinds are
+  count, percent, duration, status and list; Actions declare a Risk level and a parameter schema.
+- ~~Display forms~~: number, status badge and list, limited by value kind. Action buttons are not
+  a Display. Sparklines are deferred until after the MVP.
+- ~~Grid~~: 12 columns, one placement per Widget, single-column stacking on narrow screens
+  (ADR-0012).
+- ~~Saving when the test fails~~: blocked when the Credential is rejected; "Save anyway" when
+  unreachable; trust on first use for self-signed certificates (ADR-0009).

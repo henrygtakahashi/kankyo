@@ -1,0 +1,27 @@
+# Machine-local settings
+.claude/settings.local.json
+.impeccable/config.local.json
+
+# Secrets: never in git (CLAUDE.md)
+.env
+.env.*
+!.env.example
+
+# Local runtime data: the SQLite database and the master key
+/data/
+/keys/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# OS and editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,3 @@
+# One Board layout; narrow screens stack Widgets
+
+The Board has a single layout: a 12-column grid where each Widget has one placement (position and size in grid units). On narrow screens Widgets aren't placed separately: they stack in a single column in the reading order of their desktop positions (top to bottom, then left to right). The draft schema's per-breakpoint placements (desktop/tablet/mobile) were rejected because arranging the same Board three times is work nobody wants, and keeping three layouts in step as Widgets are added or removed is error-prone. The Android app has its own screens and doesn't reuse the Board grid.

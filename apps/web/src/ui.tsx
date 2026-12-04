@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { Fragment, useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { copy } from "./copy";
 
 export function Lockup() {
@@ -21,15 +21,17 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
   hint?: ReactNode;
   invalid?: boolean;
+  ref?: Ref<HTMLInputElement>;
 }
 
-export function Field({ label, hint, invalid, className, ...input }: FieldProps) {
+export function Field({ label, hint, invalid, className, ref, ...input }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input
+        ref={ref}
         id={id}
         className={className}
         aria-invalid={invalid || undefined}
@@ -83,4 +85,14 @@ export function AccessFrame({ step, children }: { step?: string; children: React
       </footer>
     </div>
   );
+}
+
+/** Renders a sentence whose "{command}" placeholder becomes a code element (strings stay whole). */
+export function withCommand(sentence: string, command: string): ReactNode {
+  return sentence.split("{command}").map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <code>{command}</code> : null}
+      {part}
+    </Fragment>
+  ));
 }

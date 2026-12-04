@@ -2,10 +2,10 @@ import type { AppType } from "@kankyo/server";
 import { hc } from "hono/client";
 import type { ErrorKey } from "./copy";
 
-/** The typed client: routes and bodies come from the server's own types (Hono RPC). */
+/** The typed client for /api: routes and bodies come from the server's own types (Hono RPC). */
 export const api = hc<AppType>(window.location.origin, {
   init: { credentials: "same-origin" },
-});
+}).api;
 
 /** Turns any failed call into a key of copy.errors. */
 export async function errorOf(res: Response): Promise<ErrorKey> {

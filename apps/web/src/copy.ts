@@ -14,7 +14,7 @@ export const copy = {
     codeTitle: "Claim this Kankyō",
     codeLede: "Kankyō printed a setup code in its log when it started. Only someone with access to the host can read it.",
     codeLabel: "Setup code",
-    codeHint: "Run docker logs kankyo, or read the terminal that started it. A restart prints a new code.",
+    codeHint: "Run {command}, or read the terminal that started it. A restart prints a new code.",
     codeHintCommand: "docker logs kankyo",
     continue: "Continue",
     checking: "Checking…",

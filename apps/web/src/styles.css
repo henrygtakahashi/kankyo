@@ -242,7 +242,23 @@ a {
   font-size: var(--step--1);
 }
 
+.button-link {
+  justify-self: start;
+  min-height: 2rem;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: var(--step--1);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 @media (hover: hover) and (pointer: fine) {
+  .button-link:hover {
+    color: var(--ink);
+  }
   .button-primary:hover:not(:disabled) {
     background: color-mix(in oklab, var(--brass) 88%, var(--ink));
   }

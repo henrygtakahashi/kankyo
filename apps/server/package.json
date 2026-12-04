@@ -15,6 +15,7 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@hono/zod-validator": "0.9.1",
+    "@kankyo/core": "*",
     "hono": "4.13.23",
     "zod": "4.6.7"
   }

@@ -33,3 +33,55 @@ describe("first start", () => {
     expect(keyAfter.mtimeMs).toBe(keyBefore.mtimeMs);
   });
 });
+
+describe("setup", () => {
+  const owner = { username: "owner", password: "correct horse battery staple" };
+
+  it("fails without the code from the log, and creates no user", async () => {
+    const missing = await kankyo.client.api.setup.$post({ json: { code: "", ...owner } });
+    expect(missing.status).toBe(400);
+
+    const wrong = await kankyo.client.api.setup.$post({ json: { code: "AAAA-BBBB-CCCC", ...owner } });
+    expect(wrong.status).toBe(403);
+
+    const access = await kankyo.client.api.access.$get();
+    expect(await access.json()).toEqual({ setupRequired: true });
+  });
+
+  it("checks the code on its own before asking for a username and password", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+
+    const wrong = await kankyo.client.api.setup.code.$post({ json: { code: "AAAA-BBBB-CCCC" } });
+    expect(wrong.status).toBe(403);
+    const right = await kankyo.client.api.setup.code.$post({ json: { code: code.toLowerCase() } });
+    expect(right.status).toBe(204);
+  });
+
+  it("succeeds with the code from the log", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+
+    const res = await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+
+    expect(res.status).toBe(201);
+    const access = await kankyo.client.api.access.$get();
+    expect(await access.json()).toEqual({ setupRequired: false });
+  });
+
+  it("accepts the code only once", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+    await kankyo.client.api.setup.$post({ json: { code, ...owner } });
+
+    const again = await kankyo.client.api.setup.$post({ json: { code, username: "intruder", password: "another long password" } });
+
+    expect(again.status).toBe(403);
+  });
+
+  it("refuses a code from an earlier start", async () => {
+    const oldCode = setupCodeFrom(kankyo.bootLogs())!;
+    await kankyo.restart();
+
+    const res = await kankyo.client.api.setup.$post({ json: { code: oldCode, ...owner } });
+
+    expect(res.status).toBe(403);
+  });
+});

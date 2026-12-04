@@ -1,4 +1,5 @@
-import { buildApp } from "./app.js";
+import { hasUser } from "./access.js";
+import { buildApp, type AppContext } from "./app.js";
 import type { Clock } from "./clock.js";
 import { openDatabase } from "./database.js";
 import type { Logger } from "./logger.js";
@@ -20,10 +21,13 @@ export async function createKankyo(deps: KankyoDeps) {
   const db = openDatabase(deps.databasePath);
   loadOrCreateMasterKey(deps.keysPath);
 
-  const hasUser = db.prepare("SELECT 1 FROM users LIMIT 1").get() !== undefined;
-  if (!hasUser) logger.setupCode(generateSetupCode());
+  const ctx: AppContext = { db, clock, logger, setup: { code: null } };
+  if (!hasUser(ctx)) {
+    ctx.setup.code = generateSetupCode();
+    logger.setupCode(ctx.setup.code);
+  }
 
-  const app = buildApp({ db, clock, logger });
+  const app = buildApp(ctx);
   return {
     app,
     close: async () => {

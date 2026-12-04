@@ -1,0 +1,48 @@
+import { zValidator } from "@hono/zod-validator";
+import { setupCodeSchema, setupRequestSchema, type AccessError } from "@kankyo/core";
+import { Hono } from "hono";
+import type { ZodType } from "zod";
+import type { AppContext } from "./app.js";
+import { unixSeconds } from "./clock.js";
+import { ulid } from "./ids.js";
+import { hashPassword } from "./passwords.js";
+import { setupCodeMatches } from "./setup-code.js";
+
+export const apiError = (code: AccessError) => ({ error: code });
+
+/** Validates a JSON body; a failure is a bare 400 that never echoes what was sent. */
+export const validJson = <S extends ZodType>(schema: S) =>
+  zValidator("json", schema, (result, c) => {
+    if (!result.success) return c.json(apiError("invalid_request"), 400);
+  });
+
+export function hasUser(ctx: AppContext): boolean {
+  return ctx.db.prepare("SELECT 1 FROM users LIMIT 1").get() !== undefined;
+}
+
+/** First run (ADR-0005). Every route refuses once a user exists. */
+export function setupRoutes(ctx: AppContext) {
+  return new Hono()
+    .use(async (c, next) => {
+      if (ctx.setup.code === null || hasUser(ctx)) return c.json(apiError("setup_closed"), 403);
+      await next();
+    })
+    .post("/code", validJson(setupCodeSchema), (c) => {
+      const { code } = c.req.valid("json");
+      if (!setupCodeMatches(ctx.setup.code!, code)) return c.json(apiError("invalid_setup_code"), 403);
+      return c.body(null, 204);
+    })
+    .post("/", validJson(setupRequestSchema), async (c) => {
+      const { code, username, password } = c.req.valid("json");
+      if (!setupCodeMatches(ctx.setup.code!, code)) return c.json(apiError("invalid_setup_code"), 403);
+      const passwordHash = await hashPassword(password);
+      // Checked again after the slow hash: two concurrent requests with the right code create one user.
+      if (ctx.setup.code === null || hasUser(ctx)) return c.json(apiError("setup_closed"), 403);
+      ctx.setup.code = null;
+      ctx.db
+        .prepare("INSERT INTO users (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)")
+        .run(ulid(ctx.clock), username, passwordHash, unixSeconds(ctx.clock));
+      ctx.logger.info("first run: owner created, setup closed");
+      return c.json({ username }, 201);
+    });
+}

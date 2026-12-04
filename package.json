@@ -14,8 +14,9 @@
     "dev": "npm run build -w @kankyo/web && npm run dev -w @kankyo/server",
     "start": "node apps/server/dist/main.js",
     "test": "vitest run",
-    "typecheck": "tsc -b --noEmit false && tsc -p apps/web --noEmit",
-    "lint": "eslint ."
+    "typecheck": "tsc -b && tsc -p apps/web",
+    "lint": "eslint .",
+    "preview:board": "npm run preview -w @kankyo/web"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -23,6 +24,7 @@
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "jsdom": "31.0.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

@@ -1,0 +1,87 @@
+/* Preview-only controls: deliberately plain, outside the design under review. */
+.preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.5rem 1.5rem;
+  background: var(--ink);
+  color: var(--ground);
+  font: 500 0.75rem/1.4 var(--font-sans);
+}
+
+.preview-seg {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  align-items: center;
+}
+
+.preview-seg legend {
+  float: left;
+  margin-right: 0.4rem;
+  opacity: 0.7;
+}
+
+.preview-seg label,
+.preview-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.preview-seg label:has(input:checked) {
+  background: color-mix(in oklab, var(--ground) 22%, transparent);
+}
+
+.preview-seg input {
+  position: absolute;
+  opacity: 0;
+}
+
+.preview-seg label:has(input:focus-visible) {
+  outline: 2px solid var(--brass);
+}
+
+/* Synthetic list Display for the "many Widgets" state (preview only). */
+.sample-list {
+  display: grid;
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.sample-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(7rem, max-content);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--step--1);
+}
+
+.sample-list li:last-child {
+  border-bottom: 0;
+}
+
+.sample-detail {
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .sample-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sample-detail {
+    display: none;
+  }
+}

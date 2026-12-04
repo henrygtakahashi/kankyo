@@ -1,0 +1,905 @@
+/* Kankyō: a warm instrument. Tokens first; both themes follow the system (switch: ticket 08). */
+
+:root {
+  color-scheme: light dark;
+
+  --ground: #f1eee8;
+  --raised: #faf8f4;
+  --ink: #1e1b17;
+  --muted: #625a50; /* text: 5.8:1 on ground */
+  --faint: #8c8378; /* ticks and control borders only: 3.2:1, never text */
+  --rule: #d8d2c8;
+  --brass: #8a5a12;
+  --on-brass: #ffffff;
+  --brass-wash: color-mix(in oklab, var(--brass) 10%, transparent);
+  --danger: #a8322a;
+  --danger-wash: color-mix(in oklab, var(--danger) 8%, var(--raised));
+  --ok: #3f6b35;
+  /* Paused blocking: persimmon, distinct in hue from brass and danger. 5.8:1 on raised. */
+  --paused: #a3440f;
+  --selection: color-mix(in oklab, var(--brass) 22%, transparent);
+
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --step--1: 0.8125rem; /* 13 */
+  --step-0: 0.9375rem; /* 15 */
+  --step-1: 1.125rem; /* 18 */
+  --step-2: 1.5rem; /* 24 */
+  --step-3: 2rem; /* 32 */
+  --mono-size: 0.6875rem; /* 11: Martian Mono runs wide */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  --radius: 3px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bar-height: 3rem;
+}
+
+/* Dark: by system setting, or forced with data-theme="dark" (light is forced with "light"). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #141210;
+    --raised: #1c1916;
+    --ink: #ece5da;
+    --muted: #ada395;
+    --faint: #857c70;
+    --rule: #342f29;
+    --brass: #d9a34a;
+    --on-brass: #1a1408;
+    --danger: #f08a7e;
+    --ok: #93c47d;
+    --paused: #f0975a;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #141210;
+  --raised: #1c1916;
+  --ink: #ece5da;
+  --muted: #ada395;
+  --faint: #857c70;
+  --rule: #342f29;
+  --brass: #d9a34a;
+  --on-brass: #1a1408;
+  --danger: #f08a7e;
+  --ok: #93c47d;
+  --paused: #f0975a;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--brass);
+  accent-color: var(--brass);
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--mono-size);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Lockup ------------------------------------------------------------ */
+
+.lockup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--step-0);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+}
+
+.lockup [lang="ja"] {
+  font-weight: 400;
+  font-size: var(--step--1);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+/* ---- Tick ruler: the signature. A rule with graduated ticks, labels in mono. */
+
+.ruler {
+  --ticks: 12;
+  position: relative;
+  height: 0.5rem;
+  border-bottom: 1px solid var(--faint);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--faint) 0 1px,
+      transparent 1px calc(100% / var(--ticks))
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--rule) 0 1px,
+      transparent 1px calc(100% / var(--ticks) / 4)
+    );
+  background-size:
+    100% 100%,
+    100% 45%;
+  background-position: bottom left;
+  background-repeat: no-repeat;
+}
+
+/* The last major tick closes the scale on the right. */
+.ruler::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--faint);
+}
+
+/* ---- Buttons ------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: 600 var(--step-0) / 1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+.button-primary {
+  width: 100%;
+  background: var(--brass);
+  color: var(--on-brass);
+}
+
+.button-primary[aria-busy="true"] {
+  background: color-mix(in oklab, var(--brass) 82%, var(--ground));
+}
+
+.button-quiet {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--step--1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--brass) 88%, var(--ink));
+  }
+  .button-quiet:hover:not(:disabled) {
+    border-color: var(--faint);
+    background: var(--brass-wash);
+  }
+}
+
+/* ---- Fields --------------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field label {
+  font-weight: 550;
+  font-size: var(--step--1);
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--faint);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  transition: border-color 150ms ease;
+}
+
+.field input::placeholder {
+  color: var(--muted);
+}
+
+.field input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--brass);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field input.input-code {
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.field .hint {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.field .hint code {
+  font-family: var(--font-mono);
+  font-size: var(--mono-size);
+  color: var(--ink);
+}
+
+.alert {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-wash);
+  color: var(--ink);
+  font-size: var(--step--1);
+  transition: opacity 150ms ease;
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.alert svg {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--danger);
+}
+
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* ---- Access screens: first run and login --------------------------------- */
+
+.access {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.access-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+
+.access-bar .mono {
+  color: var(--muted);
+}
+
+.access-main {
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: clamp(var(--space-6), 14vh, 9rem) var(--space-5) var(--space-7);
+}
+
+.access-main h1 {
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.access-main .lede {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.access-form {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+/* A new step slides in a few pixels: it follows from the last one. */
+.step {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}
+
+.access-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+/* ---- App shell and Board -------------------------------------------------- */
+
+.shell-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--bar-height);
+  padding: 0 var(--space-5);
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule);
+}
+
+.shell-nav {
+  display: flex;
+  gap: var(--space-5);
+  flex: 1;
+  align-self: stretch;
+}
+
+.shell-nav a {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.shell-nav a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--brass);
+}
+
+.shell-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.board {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  max-width: 90rem;
+  margin: 0 auto;
+}
+
+.board-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+
+.board-head h1 {
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.board-head .mono {
+  color: var(--muted);
+}
+
+/* The 12-column grid is the layout only. It is never drawn: no ruler, no guide lines. */
+.board-grid {
+  --gutter: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(8.5rem, auto);
+  gap: var(--gutter);
+}
+
+.board-cell {
+  display: grid;
+  min-width: 0;
+}
+
+.board-cell > .widget {
+  align-content: start;
+}
+
+.board-empty {
+  grid-column: 1 / span 6;
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  max-width: 34rem;
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.board-empty h2 {
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+
+.board-empty p {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* ---- Widget -------------------------------------------------------------- */
+
+.widget {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.widget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.widget-head h2 {
+  font-size: var(--step-0);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.widget-instance {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.widget-instance .mono {
+  margin-left: var(--space-1);
+}
+
+.status-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font: 500 var(--mono-size) / 1.4 var(--font-mono);
+  white-space: nowrap;
+}
+
+.status-mark[data-status="ok"] {
+  color: var(--ok);
+}
+.status-mark[data-status="down"],
+.status-mark[data-status="auth_error"] {
+  color: var(--danger);
+}
+.status-mark[data-status="unknown"] {
+  color: var(--muted);
+}
+
+.readings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4) var(--space-4);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.reading {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Blocking leads the Widget: one compact row, label left, value right, at label size. */
+.reading-lead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.reading-lead dd {
+  display: block;
+}
+
+.reading-lead .badge {
+  font-size: var(--step--1);
+  letter-spacing: 0;
+}
+
+/* Paused: warm tone, pause glyph and words. Tone is never the only signal. */
+.reading-lead[data-blocking="paused"] .badge,
+.reading-lead[data-blocking="paused"] .badge svg {
+  color: var(--paused);
+}
+
+/* Stale wins: an old pause is never shown as live. */
+.readings[data-stale="true"] .reading-lead .badge,
+.readings[data-stale="true"] .reading-lead .badge svg {
+  color: var(--muted);
+}
+
+.reading dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.reading dd {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.value {
+  font: 450 var(--step-2) / 1.1 var(--font-mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.unit {
+  margin-left: 0.1em;
+  font-size: 0.6em;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* Stale readings stay printed, in muted ink: never blanked, never passed off as live. */
+.readings[data-stale="true"] .value {
+  color: var(--muted);
+}
+
+.percent-scale {
+  position: relative;
+  display: block;
+  height: 0.375rem;
+  border-bottom: 1px solid var(--faint);
+  background-image: repeating-linear-gradient(to right, var(--faint) 0 1px, transparent 1px 10%);
+  background-size: 100% 60%;
+  background-position: bottom left;
+  background-repeat: no-repeat;
+}
+
+.percent-fill {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 3px;
+  background: var(--brass);
+  transform-origin: left;
+}
+
+.readings[data-stale="true"] .percent-fill {
+  background: var(--muted);
+}
+
+.readings[data-stale="true"] .badge,
+.readings[data-stale="true"] .badge svg {
+  color: var(--muted);
+}
+
+.badge-glyph {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font: 500 var(--mono-size) / 1.4 var(--font-mono);
+  color: var(--ink);
+}
+
+.badge[data-state="enabled"] svg {
+  color: var(--ok);
+}
+.badge[data-state="paused"] svg,
+.badge[data-state="disabled"] svg {
+  color: var(--brass);
+}
+.badge[data-state="unknown"] {
+  color: var(--muted);
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The age line: one poll interval drawn as a scale, filled by the Snapshot's age. */
+.age {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.age-scale {
+  --ticks: 15;
+  position: relative;
+  display: block;
+  height: 0.375rem;
+  border-bottom: 1px solid var(--faint);
+  background-image: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px calc(100% / var(--ticks)));
+  background-size: 100% 60%;
+  background-position: bottom left;
+  background-repeat: no-repeat;
+}
+
+.age-fill {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
+.age[data-stale="true"] .age-fill {
+  height: 0.375rem;
+  background: repeating-linear-gradient(-45deg, var(--danger) 0 1px, transparent 1px 4px);
+  transition: none;
+}
+
+.age-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+
+.age[data-stale="true"] .age-text .mono:first-child {
+  color: var(--danger);
+}
+
+.widget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.pause {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pause-label {
+  margin-right: var(--space-1);
+  font-size: var(--step--1);
+  font-weight: 550;
+}
+
+.button-action {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border-color: var(--faint);
+  color: var(--ink);
+  font: 500 var(--mono-size) / 1 var(--font-mono);
+}
+
+/* Resume's slot always holds its space at the end of the row: state changes never reflow
+   interactive controls. Hidden, it is invisible, unfocusable and out of the accessibility tree. */
+.resume-slot {
+  margin-left: auto;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 150ms var(--ease-out),
+    visibility 0s linear 150ms;
+}
+
+.resume-slot[data-visible] {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 150ms var(--ease-out),
+    visibility 0s;
+}
+
+/* While paused, Resume is the Widget's primary action: filled brass, same 32px height. */
+.button-resume {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  background: var(--brass);
+  color: var(--on-brass);
+  font-weight: 600;
+  font-size: var(--step--1);
+}
+
+.button-resume:disabled {
+  background: transparent;
+  border: 1px dashed var(--faint);
+  color: var(--muted);
+}
+
+.button-action:disabled {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-action:hover:not(:disabled) {
+    background: var(--brass-wash);
+    border-color: var(--brass);
+  }
+  .button-resume:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--brass) 88%, var(--ink));
+  }
+}
+
+.actions-reason {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* Mid widths: two columns, cells keep their (y, x) order. Wide Widgets take the full row. */
+@media (max-width: 64rem) {
+  .board-cell {
+    grid-column: span 6 !important;
+    grid-row: auto !important;
+  }
+  .board-cell[data-wide] {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* Narrow: one column in (y, x) reading order (ADR-0012). */
+@media (max-width: 40rem) {
+  /* The Pause buttons and Resume's slot share one row on a phone too. The visual "Pause" word
+     is hidden in every state (the group keeps its accessible name), so nothing shifts. */
+  .widget-actions:not(:has(.actions-reason)) {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .pause-label {
+    display: none;
+  }
+  .button-action,
+  .button-resume {
+    padding: 0 var(--space-2);
+  }
+  .board-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .board-cell {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+}
+
+@media (max-width: 40rem) {
+  .access-bar,
+  .access-foot,
+  .shell-bar,
+  .board {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+  .shell-bar {
+    gap: var(--space-4);
+  }
+  .shell-user .who {
+    display: none;
+  }
+  .board-empty {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .age-fill,
+  .resume-slot,
+  .resume-slot[data-visible] {
+    transition: none;
+  }
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+  .step {
+    @starting-style {
+      transform: none;
+    }
+  }
+}

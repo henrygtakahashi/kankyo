@@ -22,6 +22,28 @@ function sessionCookie(res: Response): { token: string; attributes: string[] } |
   return { token: pair!.slice("kankyo_session=".length), attributes: attributes.map((a) => a.toLowerCase()) };
 }
 
+describe("logout", () => {
+  it("deletes the session on the server, so the old cookie is useless afterwards", async () => {
+    const login = await kankyo.client.api.login.$post({ json: owner });
+    const { token } = sessionCookie(login)!;
+
+    const res = await kankyo.client.api.logout.$post();
+
+    expect(res.status).toBe(204);
+    const cleared = res.headers.getSetCookie().find((c) => c.startsWith("kankyo_session="));
+    expect(cleared).toMatch(/max-age=0/i);
+    expect((await kankyo.client.api.me.$get()).status).toBe(401);
+
+    // A copy of the cookie kept elsewhere (a stolen one, say) no longer works either.
+    const replay = await kankyo.newBrowser().request("/api/me", { headers: { cookie: `kankyo_session=${token}` } });
+    expect(replay.status).toBe(401);
+  });
+
+  it("needs a session", async () => {
+    expect((await kankyo.client.api.logout.$post()).status).toBe(401);
+  });
+});
+
 describe("login", () => {
   it("sets an HttpOnly, Secure, SameSite=Strict session cookie and lets the owner in", async () => {
     const res = await kankyo.client.api.login.$post({ json: owner });

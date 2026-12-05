@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, attempt, errorOf } from "../api";
 import { copy, type ErrorKey } from "../copy";
-import { AccessFrame, Alert, Field, SubmitButton } from "../ui";
+import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton } from "../ui";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -31,16 +31,16 @@ export function LoginPage() {
 
   return (
     <AccessFrame>
-      <div className="step">
-        <h1>{copy.login.title}</h1>
+      <AccessStep>
+        <AccessTitle>{copy.login.title}</AccessTitle>
         {search.created ? (
-          <p className="lede" role="status">
+          <Lede role="status">
             {copy.login.created}
-          </p>
+          </Lede>
         ) : (
-          <p className="lede">{copy.login.lede}</p>
+          <Lede>{copy.login.lede}</Lede>
         )}
-        <form className="access-form" onSubmit={submit} noValidate>
+        <AccessForm onSubmit={submit}>
           {error ? <Alert>{copy.errors[error]}</Alert> : null}
           <Field
             label={copy.login.usernameLabel}
@@ -67,8 +67,8 @@ export function LoginPage() {
             autoFocus={!!search.username}
           />
           <SubmitButton busy={busy} label={copy.login.submit} busyLabel={copy.login.submitting} />
-        </form>
-      </div>
+        </AccessForm>
+      </AccessStep>
     </AccessFrame>
   );
 }

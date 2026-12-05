@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { copy } from "../copy";
 import { Lockup } from "../ui";
 import { formatClock } from "./format";
@@ -15,18 +17,22 @@ const HEALTH_WORDS: Record<Status, string> = { ok: "ok", down: "down", auth_erro
 
 export function ShellBar({ username, onLogout }: { username: string; onLogout: () => void }) {
   return (
-    <header className="shell-bar">
+    <header className="sticky top-0 z-1 flex h-12 items-center gap-8 border-b border-rule bg-ground px-6 narrow:gap-4 narrow:px-4">
       <Lockup />
-      <nav className="shell-nav" aria-label="Main">
-        <a href="/" aria-current="page">
+      <nav className="flex flex-1 gap-6 self-stretch" aria-label="Main">
+        <a
+          href="/"
+          aria-current="page"
+          className="-mb-px flex items-center border-b-2 border-transparent text-label font-medium text-muted no-underline aria-[current=page]:border-brass aria-[current=page]:text-ink"
+        >
           {copy.board.navBoard}
         </a>
       </nav>
-      <div className="shell-user">
-        <span className="who">{copy.board.signedInAs(username)}</span>
-        <button type="button" className="button button-quiet" onClick={onLogout}>
+      <div className="flex items-center gap-4 text-label text-muted">
+        <span className="narrow:hidden">{copy.board.signedInAs(username)}</span>
+        <Button type="button" variant="quiet" onClick={onLogout}>
           {copy.board.logout}
-        </button>
+        </Button>
       </div>
     </header>
   );
@@ -51,24 +57,24 @@ export function Board({
   const ordered = [...widgets].sort((a, b) => a.placement.y - b.placement.y || a.placement.x - b.placement.x);
 
   return (
-    <main className="board">
-      <div className="board-head">
-        <h1>{copy.board.title}</h1>
-        <p className="mono">
+    <main className="mx-auto w-full max-w-[90rem] px-6 pt-8 pb-12 narrow:px-4">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="text-title font-semibold tracking-[-0.015em]">{copy.board.title}</h1>
+        <p className="mono text-muted">
           {summary} · {copy.board.asOf} <time dateTime={new Date(asOf).toISOString()}>{formatClock(asOf)}</time>
         </p>
       </div>
-      <div className="board-grid">
+      <div className="grid auto-rows-[minmax(8.5rem,auto)] grid-cols-12 gap-4 narrow:auto-rows-auto narrow:grid-cols-[minmax(0,1fr)]">
         {ordered.length === 0 ? (
-          <div className="board-empty">
-            <h2>{copy.board.emptyTitle}</h2>
-            <p>{copy.board.emptyBody}</p>
-          </div>
+          <Card className="col-[1/span_6] mt-2 max-w-[34rem] bg-ground px-6 py-4 narrow:col-[1/-1]">
+            <h2 className="text-heading font-semibold">{copy.board.emptyTitle}</h2>
+            <p className="mt-1 text-pretty text-muted">{copy.board.emptyBody}</p>
+          </Card>
         ) : (
           ordered.map(({ key, placement, node }) => (
             <div
               key={key}
-              className="board-cell"
+              className="grid min-w-0 mid:col-span-6! mid:row-auto! mid:data-wide:col-[1/-1]! narrow:col-[1/-1]! narrow:row-auto!"
               data-wide={placement.w >= 8 || undefined}
               style={{ gridColumn: `${placement.x + 1} / span ${placement.w}`, gridRow: `${placement.y + 1} / span ${placement.h}` }}
             >

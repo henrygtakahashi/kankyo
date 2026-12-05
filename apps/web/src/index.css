@@ -27,7 +27,13 @@
 @custom-variant narrow (@media (max-width: 40rem));
 
 /* Hover only where a fine pointer can hover: no sticky hover after a tap. */
-@custom-variant hover (&:hover { @media (hover: hover) and (pointer: fine) { @slot; } });
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 
 /* The colour values live on :root (below), so the dark variant can switch them in one place. */
 @theme inline {

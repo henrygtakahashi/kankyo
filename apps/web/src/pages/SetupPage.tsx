@@ -3,7 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, attempt, errorOf } from "../api";
 import { copy, type ErrorKey } from "../copy";
-import { AccessFrame, Alert, Field, SubmitButton, withCommand } from "../ui";
+import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton, withCommand } from "../ui";
+import { Button } from "@/components/ui/button";
 
 type Step = "code" | "owner";
 
@@ -68,15 +69,15 @@ export function SetupPage() {
   return (
     <AccessFrame step={stepLabel}>
       {step === "code" ? (
-        <div className="step" key="code">
-          <h1>{copy.setup.codeTitle}</h1>
-          <p className="lede">{copy.setup.codeLede}</p>
-          <form className="access-form" onSubmit={checkCode} noValidate>
+        <AccessStep key="code">
+          <AccessTitle>{copy.setup.codeTitle}</AccessTitle>
+          <Lede>{copy.setup.codeLede}</Lede>
+          <AccessForm onSubmit={checkCode}>
             {error ? <Alert>{copy.errors[error]}</Alert> : null}
             <Field
               label={copy.setup.codeLabel}
               hint={withCommand(copy.setup.codeHint, copy.setup.codeHintCommand)}
-              className="input-code"
+              code
               name="setup-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -90,13 +91,13 @@ export function SetupPage() {
               autoFocus
             />
             <SubmitButton busy={busy} label={copy.setup.continue} busyLabel={copy.setup.checking} />
-          </form>
-        </div>
+          </AccessForm>
+        </AccessStep>
       ) : (
-        <div className="step" key="owner">
-          <h1>{copy.setup.ownerTitle}</h1>
-          <p className="lede">{copy.setup.ownerLede}</p>
-          <form className="access-form" onSubmit={createOwner} noValidate>
+        <AccessStep key="owner">
+          <AccessTitle>{copy.setup.ownerTitle}</AccessTitle>
+          <Lede>{copy.setup.ownerLede}</Lede>
+          <AccessForm onSubmit={createOwner}>
             {error ? <Alert>{copy.errors[error]}</Alert> : null}
             <Field
               label={copy.setup.usernameLabel}
@@ -135,18 +136,18 @@ export function SetupPage() {
               required
             />
             <SubmitButton busy={busy} label={copy.setup.create} busyLabel={copy.setup.creating} />
-            <button
+            <Button
               type="button"
-              className="button button-link"
+              variant="link"
               onClick={() => {
                 setStep("code");
                 setError(undefined);
               }}
             >
               {copy.setup.back}
-            </button>
-          </form>
-        </div>
+            </Button>
+          </AccessForm>
+        </AccessStep>
       )}
     </AccessFrame>
   );

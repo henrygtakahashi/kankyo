@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -58,9 +58,12 @@ describe("the theme switch", () => {
 
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "System" }));
-    await user.keyboard("{ArrowRight}");
+    // Hold the arrow the way a person does: Radix moves focus on the next tick, then checks.
+    await user.keyboard("{ArrowRight>}");
+    await waitFor(() => expect(checked("Light")).toBe(true));
+    await user.keyboard("{/ArrowRight}");
 
-    expect(checked("Light")).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Light" }));
     expect(theme()).toBe("light");
   });
 

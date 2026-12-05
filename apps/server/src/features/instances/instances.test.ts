@@ -31,6 +31,8 @@ describe("adding a Pi-hole Instance", () => {
     const test = await kankyo.client.api.instances.test.$post({ json: draft });
     expect(test.status).toBe(200);
     expect(await test.json()).toEqual({ outcome: "ok" });
+    // The connection test logs out again: Pi-hole's sessions are limited.
+    expect(pihole.openSessions()).toEqual([]);
 
     const created = await kankyo.client.api.instances.$post({ json: draft });
     expect(created.status).toBe(201);
@@ -48,8 +50,6 @@ describe("adding a Pi-hole Instance", () => {
 
     const list = await kankyo.client.api.instances.$get();
     expect(await list.json()).toEqual([instance]);
-    // The connection test logs out again: Pi-hole's sessions are limited.
-    expect(pihole.openSessions()).toEqual([]);
   });
 
   it("blocks saving when the Credential is rejected", async () => {

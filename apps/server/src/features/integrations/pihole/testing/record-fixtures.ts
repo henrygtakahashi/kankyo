@@ -7,9 +7,10 @@
  *        KANKYO_PIHOLE_PASSWORD=...
  *   2. npx tsx apps/server/src/features/integrations/pihole/testing/record-fixtures.ts
  *
- * Only read-only auth calls are made: a login, a logout, a request with no session, and a wrong
- * password (last, since Pi-hole refuses logins for a moment after a failed one). Nothing on the
- * Pi-hole changes, and the session it opens is closed at once. The password is never printed or
+ * Only read-only calls are made: a login, the blocking state and the 24-hour summary, a logout,
+ * a request with no session, one with a session that no longer exists, and a wrong password
+ * (last, since Pi-hole refuses logins for a moment after a failed one). Nothing on the Pi-hole
+ * changes, and the session it opens is closed at once. The password is never printed or
  * written: the SID and CSRF token are replaced with placeholders, and a fixture is written only
  * if fixtureProblems() finds no domain, address, token or the password.
  */
@@ -60,8 +61,18 @@ if (login.status !== 200 || !session.sid) {
 }
 recorded["auth-ok"] = { status: login.status, contentType: login.contentType, body: scrub(login.text, session) };
 
+const blocking = await call("GET", "/api/dns/blocking", { sid: session.sid });
+recorded["dns-blocking"] = { status: blocking.status, contentType: blocking.contentType, body: scrub(blocking.text, session) };
+
+const summary = await call("GET", "/api/stats/summary", { sid: session.sid });
+recorded["stats-summary"] = { status: summary.status, contentType: summary.contentType, body: scrub(summary.text, session) };
+
 const logout = await call("DELETE", "/api/auth", { sid: session.sid });
 recorded["auth-logout"] = { status: logout.status, contentType: logout.contentType, body: scrub(logout.text, session) };
+
+// The session just ended, so its SID now answers as an expired one does.
+const expired = await call("GET", "/api/dns/blocking", { sid: session.sid });
+recorded["expired-sid"] = { status: expired.status, contentType: expired.contentType, body: scrub(expired.text, session) };
 
 const noSid = await call("GET", "/api/auth");
 recorded["auth-no-sid"] = { status: noSid.status, contentType: noSid.contentType, body: scrub(noSid.text, {}) };

@@ -5,7 +5,9 @@ import {
   LoginLimiter,
   type AuthContext,
 } from "../features/auth/index.js";
-import type { InstancesContext } from "../features/instances/index.js";
+import { createDefaultWidget, type BoardContext } from "../features/board/index.js";
+import { findInstance } from "../features/instances/index.js";
+import { Poller } from "../features/polling/index.js";
 import { buildApp } from "./app.js";
 import type { Clock } from "./clock.js";
 import { openDatabase, schemaVersion } from "./database.js";
@@ -35,7 +37,8 @@ export function createKankyo(deps: KankyoDeps) {
   const db = openDatabase(deps.databasePath);
   const masterKey = loadOrCreateMasterKey(deps.keysPath);
 
-  const ctx: AuthContext & InstancesContext = {
+  // The events and statusOf run only after the poller below exists.
+  const ctx: AuthContext & BoardContext = {
     db,
     clock,
     logger,
@@ -45,7 +48,18 @@ export function createKankyo(deps: KankyoDeps) {
     origin: deps.origin,
     masterKey,
     outboundTimeoutMs: deps.outboundTimeoutMs ?? 5000,
+    instanceEvents: {
+      saved: (instanceId) => {
+        const instance = findInstance(ctx, instanceId);
+        if (instance) createDefaultWidget(ctx, instanceId, instance.app);
+        poller.pollNow(instanceId);
+      },
+      changed: (instanceId) => poller.pollNow(instanceId),
+      deleted: (instanceId) => poller.forget(instanceId),
+    },
+    statusOf: (instanceId) => poller.statusOf(instanceId),
   };
+  const poller = new Poller(ctx);
   const firstRun = !hasUser(ctx);
   logger.info("boot: database ready", { schemaVersion: schemaVersion(db), firstRun });
   if (firstRun) {
@@ -54,10 +68,16 @@ export function createKankyo(deps: KankyoDeps) {
   }
 
   const app = buildApp(ctx, deps.webRoot);
+  poller.start();
+  let closing: Promise<void> | undefined;
   return {
     app,
-    close: () => {
-      db.close();
-    },
+    /** Resolves once no poll is running. */
+    idle: () => poller.idle(),
+    /** Stops polling at once, logs out of every Instance, then closes the database. Safe to call twice. */
+    close: (): Promise<void> =>
+      (closing ??= poller.stop().then(() => {
+        db.close();
+      })),
   };
 }

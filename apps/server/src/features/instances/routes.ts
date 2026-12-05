@@ -62,6 +62,7 @@ export function instanceRoutes(ctx: InstancesContext) {
       }
       const instance = insertInstance(ctx, { app, name: name || appName(app), url, pin, password, result: outcome.outcome });
       ctx.logger.info("instance: saved", { instanceId: instance.id, app, result: outcome.outcome });
+      ctx.instanceEvents.saved(instance.id);
       return c.json(instance, 201);
     })
     .get("/:id", (c) => {
@@ -90,6 +91,7 @@ export function instanceRoutes(ctx: InstancesContext) {
       }
       replaceCredential(ctx, found.id, password, outcome.outcome);
       ctx.logger.info("instance: credential replaced", { instanceId: found.id, result: outcome.outcome });
+      ctx.instanceEvents.changed(found.id);
       return c.json(findInstance(ctx, found.id)!, 200);
     })
     .post("/:id/certificate", validJson(trustCertificateRequestSchema), async (c) => {
@@ -106,6 +108,7 @@ export function instanceRoutes(ctx: InstancesContext) {
       pinCertificate(ctx, found.id, fingerprint);
       recordTest(ctx, found.id, outcome.outcome);
       ctx.logger.info("instance: certificate trusted", { instanceId: found.id, result: outcome.outcome });
+      ctx.instanceEvents.changed(found.id);
       return c.json({ ...outcome, instance: findInstance(ctx, found.id)! }, 200);
     })
     .patch("/:id", validJson(updateInstanceRequestSchema), (c) => {
@@ -123,6 +126,7 @@ export function instanceRoutes(ctx: InstancesContext) {
       const id = c.req.param("id");
       if (!deleteInstance(ctx, id)) return c.json(apiError("not_found"), 404);
       ctx.logger.info("instance: deleted with its credential", { instanceId: id });
+      ctx.instanceEvents.deleted(id);
       return c.body(null, 204);
     });
 }

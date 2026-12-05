@@ -1,7 +1,8 @@
 /**
  * A fake Pi-hole for Seam 1: a real localhost HTTP(S) server that replays the responses recorded
  * from the owner's Pi-hole (./fixtures), records every request it receives, and can be scripted
- * to fail. Later tickets add the Data point and Action endpoints and the expired-SID script.
+ * to fail: reject the password, hang, change its certificate, expire its sessions. Ticket 10 adds
+ * the Action endpoints.
  */
 import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
@@ -74,6 +75,12 @@ export interface FakePihole {
   rotateCertificate: () => void;
   /** SIDs it handed out that haven't been logged out. */
   openSessions: () => string[];
+  /** From now on, answer the 24-hour summary with these numbers. */
+  setSummary: (summary: { total: number; percentBlocked: number }) => void;
+  /** From now on, answer the blocking state with this one (timer in seconds, or null). */
+  setBlocking: (blocking: { blocking: "enabled" | "disabled" | "failed"; timer: number | null }) => void;
+  /** Forget every session, as Pi-hole does when a SID expires: the next call with one gets 401. */
+  expireSessions: () => void;
   close: () => Promise<void>;
 }
 
@@ -83,6 +90,15 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
   let certificate = options.tls ? selfSignedCertificate() : undefined;
   let nextSid = 1;
   const sessions = new Set<string>();
+  let summary: { total: number; percentBlocked: number } | undefined;
+  let blocking: { blocking: string; timer: number | null } | undefined;
+  /** A recorded body with some of its fields replaced, as Pi-hole would answer then. */
+  const patched = (name: string, patch: (body: Record<string, unknown>) => void): PiholeFixture => {
+    const recorded = fixture(name);
+    const body = structuredClone(recorded.body) as Record<string, unknown>;
+    patch(body);
+    return { ...recorded, body };
+  };
   const requests: ReceivedRequest[] = [];
   const sockets = new Set<Socket>();
 
@@ -107,7 +123,25 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
         sessions.add(fresh);
         return replay(res, fixture("auth-ok"), fresh);
       }
-      if (typeof sid !== "string" || !sessions.has(sid)) return replay(res, fixture("auth-no-sid"));
+      if (typeof sid !== "string") return replay(res, fixture("auth-no-sid"));
+      if (!sessions.has(sid)) return replay(res, fixture("expired-sid"));
+      if (path === "/api/dns/blocking" && req.method === "GET") {
+        return replay(
+          res,
+          patched("dns-blocking", (body) => {
+            if (blocking) Object.assign(body, blocking);
+          }),
+        );
+      }
+      if (path === "/api/stats/summary" && req.method === "GET") {
+        return replay(
+          res,
+          patched("stats-summary", (body) => {
+            const queries = body.queries as Record<string, unknown>;
+            if (summary) Object.assign(queries, { total: summary.total, percent_blocked: summary.percentBlocked });
+          }),
+        );
+      }
       if (path === "/api/auth" && req.method === "DELETE") {
         sessions.delete(sid);
         return replay(res, fixture("auth-logout"));
@@ -149,6 +183,13 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
       (server as HttpsServer).setSecureContext({ key: certificate.key, cert: certificate.cert });
     },
     openSessions: () => [...sessions],
+    setSummary: (next) => {
+      summary = next;
+    },
+    setBlocking: (next) => {
+      blocking = next;
+    },
+    expireSessions: () => sessions.clear(),
     close: async () => {
       for (const socket of sockets) socket.destroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));

@@ -21,8 +21,8 @@ afterEach(async () => {
 const wrongPassword = "a wrong app password 9f2c";
 const newPassword = "the replacement app password 77ad";
 
-describe("the Credential", () => {
-  it("never appears in a response or a log line, on success or on any error", async () => {
+describe("the Credential and the Pi-hole SID", () => {
+  it("never appear in a response or a log line, on success or on any error, the Board included", async () => {
     pihole.setPassword("the real app password 41be");
     const api = kankyo.client.api.instances;
     const draft = { app: "pihole" as const, url: pihole.url, password: pihole.password };
@@ -31,6 +31,9 @@ describe("the Credential", () => {
     await api.test.$post({ json: draft });
     const saved = await api.$post({ json: draft });
     const { id } = (await saved.json()) as InstanceView;
+    // The Board, once the first poll has read the Pi-hole.
+    await kankyo.idle();
+    await kankyo.client.api.board.$get();
     await api.test.$post({ json: { ...draft, password: wrongPassword } });
     await api.$post({ json: { ...draft, password: wrongPassword } });
     await api.$post({ json: { ...draft, url: "http://127.0.0.1:1" } });
@@ -59,12 +62,16 @@ describe("the Credential", () => {
     pihole.setPassword(newPassword);
     await api[":id"].test.$post({ param: { id } });
     await api[":id"].credential.$put({ param: { id }, json: { password: newPassword } });
+    await kankyo.idle();
+    await kankyo.client.api.board.$get();
     await api[":id"].$get({ param: { id } });
     await api.$get();
     await api[":id"].credential.$put({ param: { id: "no-such-instance" }, json: { password: newPassword } });
     await api[":id"].$delete({ param: { id } });
 
-    expectNoSecretLeaked(kankyo, ["the real app password 41be", wrongPassword, newPassword, tlsPihole.password]);
+    const sids = pihole.requests.flatMap((r) => (typeof r.headers["x-ftl-sid"] === "string" ? [r.headers["x-ftl-sid"]] : []));
+    expect(sids.length).toBeGreaterThan(0);
+    expectNoSecretLeaked(kankyo, ["the real app password 41be", wrongPassword, newPassword, tlsPihole.password, ...sids]);
     // The password goes to the Pi-hole only in a login body: never in a path or a header.
     for (const req of [...pihole.requests, ...tlsPihole.requests]) {
       expect(req.path).not.toContain("password");

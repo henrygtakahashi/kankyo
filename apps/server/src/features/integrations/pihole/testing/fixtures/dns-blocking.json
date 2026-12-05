@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "contentType": "application/json; charset=utf-8",
+  "body": {
+    "blocking": "enabled",
+    "timer": null,
+    "took": 0.000025510787963867188
+  }
+}

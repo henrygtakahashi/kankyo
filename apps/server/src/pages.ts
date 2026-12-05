@@ -11,8 +11,9 @@ import { currentSession } from "./sessions.js";
  * login are the only pages reachable without a session (spec, user story 12).
  */
 export function pageRoutes(ctx: AppContext, webRoot: string) {
-  let indexHtml: Promise<string> | undefined;
-  const loadIndex = () => (indexHtml ??= readFile(join(webRoot, "index.html"), "utf8"));
+  // Read on every page request, never cached: a rebuild renames the hashed assets, and a stale
+  // index.html would point at files that no longer exist.
+  const loadIndex = () => readFile(join(webRoot, "index.html"), "utf8");
 
   return new Hono()
     .get("/assets/*", serveStatic({ root: webRoot }))

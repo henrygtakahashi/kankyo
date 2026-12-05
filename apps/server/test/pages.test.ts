@@ -1,3 +1,5 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setupCodeFrom, startKankyo, WEB_APP_MARKER, type Harness } from "./support/harness.js";
 
@@ -82,5 +84,15 @@ describe("with a session", () => {
   it("stops serving pages once logged out", async () => {
     await kankyo.client.api.logout.$post();
     expect(await page("/")).toMatchObject({ status: 302, location: "/login" });
+  });
+});
+
+describe("after the web app is rebuilt", () => {
+  it("serves the new index.html without a restart, so it never points at assets that are gone", async () => {
+    await page("/setup");
+    await writeFile(join(kankyo.dir, "web", "index.html"), `<!doctype html>${WEB_APP_MARKER}<script src="/assets/new.js"></script>`);
+
+    const res = await kankyo.request("/setup");
+    expect(await res.text()).toContain("/assets/new.js");
   });
 });

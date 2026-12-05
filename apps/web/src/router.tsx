@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { api } from "./lib/api";
+import { ActivityPage, loadActivity } from "./features/activity";
 import { LoginPage, SetupPage } from "./features/auth";
 import { BoardPage, loadBoard } from "./features/board";
 import { AddInstancePage, InstancePage, InstancesPage, loadInstance, loadInstances } from "./features/instances";
@@ -107,8 +108,19 @@ const instanceRoute = createRoute({
   },
 });
 
+const activityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/activity",
+  beforeLoad: signedIn,
+  loader: () => loadActivity(),
+  component: function Activity() {
+    const { username } = activityRoute.useRouteContext();
+    return <ActivityPage username={username} initial={activityRoute.useLoaderData()} />;
+  },
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([boardRoute, instancesRoute, addInstanceRoute, instanceRoute, loginRoute, setupRoute]),
+  routeTree: rootRoute.addChildren([boardRoute, instancesRoute, activityRoute, addInstanceRoute, instanceRoute, loginRoute, setupRoute]),
   defaultPreload: false,
 });
 

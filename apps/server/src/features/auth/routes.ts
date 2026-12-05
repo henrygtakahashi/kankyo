@@ -4,6 +4,7 @@ import type { AppContext } from "../../shared/context.js";
 import type { AuthContext } from "./context.js";
 import { unixSeconds } from "../../shared/clock.js";
 import { ulid } from "../../shared/ids.js";
+import { recordAudit } from "../audit/index.js";
 import { apiError, validJson } from "../../shared/http/api-error.js";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./passwords.js";
 import {
@@ -93,7 +94,18 @@ export function sessionRoutes(ctx: AppContext) {
     })
     .delete("/sessions/others", (c) => {
       const ended = deleteOtherSessions(ctx, c.var.session);
-      // The device is "web" in this slice (spec); the Audit entry for this comes in ticket 10.
+      // An account event: no App or Instance, and only the count, never a token. The device is
+      // "web" in this slice (spec).
+      recordAudit(ctx, {
+        username: c.var.session.username,
+        device: "web",
+        app: null,
+        instanceName: null,
+        action: "log_out_everywhere",
+        params: { ended },
+        result: "ok",
+        errorMessage: null,
+      });
       ctx.logger.info("log out everywhere: other sessions deleted", { ended, device: "web" });
       return c.json({ ended });
     });

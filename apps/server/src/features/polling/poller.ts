@@ -1,6 +1,7 @@
 import type { Status, StatusDetail } from "@kankyo/core";
 import { unixSeconds } from "../../shared/clock.js";
-import { IntegrationSessions } from "../integrations/index.js";
+import { IntegrationSessions, type ActionOutcome, type ReadTarget } from "../integrations/index.js";
+import type { InstanceView } from "@kankyo/core";
 import { credentialFor, findInstance, listInstances, type InstancesContext } from "../instances/index.js";
 import { saveSnapshot } from "./snapshots.js";
 
@@ -24,15 +25,42 @@ export class Poller {
 
   /** Polls every saved Instance now, then on its interval. */
   start(): void {
-    for (const instance of listInstances(this.#ctx)) this.pollNow(instance.id);
+    for (const instance of listInstances(this.#ctx)) void this.pollNow(instance.id);
   }
 
   /** Polls one Instance at once (it was just saved or changed), then keeps its interval. */
-  pollNow(instanceId: string): void {
-    if (this.#stopped) return;
+  pollNow(instanceId: string): Promise<void> {
+    if (this.#stopped) return Promise.resolve();
     this.#timers.get(instanceId)?.();
     this.#timers.delete(instanceId);
-    this.#track(this.#poll(instanceId));
+    const poll = this.#poll(instanceId);
+    this.#track(poll);
+    return poll;
+  }
+
+  /**
+   * Runs an Action through the Instance's session (the one its polls use), then re-polls it at
+   * once so the Board shows the result without waiting for the interval (spec). After an Action
+   * that worked it resolves once the re-poll is done; after a failure it answers at once and the
+   * re-poll runs on its own, so an unreachable Instance doesn't keep the owner waiting twice.
+   */
+  async act(instance: InstanceView, action: string, params: Record<string, unknown>): Promise<ActionOutcome> {
+    const outcome = this.#sessions.run(instance.id, this.#target(instance), action, params);
+    this.#track(outcome.then(() => undefined));
+    const result = await outcome;
+    const repoll = this.pollNow(instance.id);
+    if (result.result === "ok") await repoll;
+    return result;
+  }
+
+  #target(instance: InstanceView): ReadTarget {
+    return {
+      app: instance.app,
+      url: instance.url,
+      password: () => credentialFor(this.#ctx, instance.id),
+      pin: instance.certificateFingerprint,
+      timeoutMs: this.#ctx.outboundTimeoutMs,
+    };
   }
 
   #track(work: Promise<void>): void {
@@ -72,13 +100,7 @@ export class Poller {
     const ctx = this.#ctx;
     const instance = findInstance(ctx, instanceId);
     if (!instance) return;
-    const result = await this.#sessions.read(instanceId, {
-      app: instance.app,
-      url: instance.url,
-      password: () => credentialFor(ctx, instanceId),
-      pin: instance.certificateFingerprint,
-      timeoutMs: ctx.outboundTimeoutMs,
-    });
+    const result = await this.#sessions.read(instanceId, this.#target(instance));
     // Deleted or shut down while the read was out: keep nothing from it.
     if (this.#stopped || !findInstance(ctx, instanceId)) return;
     if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: unixSeconds(ctx.clock) });
@@ -89,7 +111,7 @@ export class Poller {
       ctx.logger.info("poll: status changed", { instanceId, status: result.status, ...(detail ? { detail } : {}) });
     this.#timers.set(
       instanceId,
-      ctx.clock.after(ctx.integrationFor(instance.app).pollSeconds * 1000, () => this.pollNow(instanceId)),
+      ctx.clock.after(ctx.integrationFor(instance.app).pollSeconds * 1000, () => void this.pollNow(instanceId)),
     );
   }
 }

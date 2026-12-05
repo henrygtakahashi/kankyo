@@ -1,8 +1,9 @@
 /**
  * A fake Pi-hole for Seam 1: a real localhost HTTP(S) server that replays the responses recorded
  * from the owner's Pi-hole (./fixtures), records every request it receives, and can be scripted
- * to fail: reject the password, hang, change its certificate, expire its sessions. Ticket 10 adds
- * the Action endpoints.
+ * to fail: reject the password, hang, change its certificate, expire its sessions. It also takes
+ * Pause and Resume (POST /api/dns/blocking), answering in the shape of the recorded blocking
+ * state; the recorder never pauses the real Pi-hole, so that answer isn't recorded.
  */
 import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
@@ -130,6 +131,22 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
           res,
           patched("dns-blocking", (body) => {
             if (blocking) Object.assign(body, blocking);
+          }),
+        );
+      }
+      if (path === "/api/dns/blocking" && req.method === "POST") {
+        const sent = JSON.parse(body || "{}") as { blocking?: unknown; timer?: unknown };
+        if (typeof sent.blocking !== "boolean") {
+          res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+          return res.end('{"error":{"key":"bad_request","message":"Invalid request","hint":null}}');
+        }
+        blocking = sent.blocking
+          ? { blocking: "enabled", timer: null }
+          : { blocking: "disabled", timer: typeof sent.timer === "number" ? sent.timer : null };
+        return replay(
+          res,
+          patched("dns-blocking", (body) => {
+            Object.assign(body, blocking);
           }),
         );
       }

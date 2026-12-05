@@ -1,14 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
-import { securityHeaders } from "@kankyo/server";
-import { Hono } from "hono";
-import { build } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchFirefox } from "./support/firefox.js";
+import { servePage } from "./support/serve-page.js";
 
 /**
  * The Pi-hole Widget's states, laid out by a real browser at the Board's widest and narrowest
@@ -16,30 +8,14 @@ import { launchFirefox } from "./support/firefox.js";
  * the other failure states, and its link and the placeholders' Remove are big enough to hit.
  */
 
-const web = join(import.meta.dirname, "..");
-let out: string;
 let page: string;
 let stop: () => void;
 
 beforeAll(async () => {
-  out = mkdtempSync(join(tmpdir(), "kankyo-widget-layout-"));
-  await build({
-    configFile: join(web, "vite.config.ts"),
-    root: web,
-    logLevel: "error",
-    build: { outDir: out, emptyOutDir: true, sourcemap: false, rollupOptions: { input: join(web, "test/widget-layout/index.html") } },
-  });
-  const app = new Hono().use(securityHeaders).use("*", serveStatic({ root: out }));
-  const server = serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 0 });
-  await new Promise((ok) => server.once("listening", ok));
-  page = `http://localhost:${(server.address() as AddressInfo).port}/test/widget-layout/index.html`;
-  stop = () => server.close();
+  ({ url: page, stop } = await servePage("test/widget-layout/index.html"));
 }, 60_000);
 
-afterAll(() => {
-  stop?.();
-  rmSync(out, { recursive: true, force: true });
-});
+afterAll(() => stop?.());
 
 interface Measured {
   heights: Record<string, number>;

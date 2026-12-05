@@ -1,43 +1,10 @@
-import { Fragment, useId, type FormEvent, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import { Fragment, type FormEvent, type ReactNode } from "react";
+export { Field } from "../../components/field";
 import { Alert as AlertBox } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Lockup } from "../../components/lockup";
 import { PageFoot } from "../../components/page-foot";
-
-interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
-  label: string;
-  hint?: ReactNode;
-  invalid?: boolean;
-  /** A code typed by hand, such as the setup code: mono, spaced, upper case. */
-  code?: boolean;
-  ref?: Ref<HTMLInputElement>;
-}
-
-export function Field({ label, hint, invalid, code, className, ref, ...input }: FieldProps) {
-  const id = useId();
-  const hintId = `${id}-hint`;
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        ref={ref}
-        id={id}
-        className={cn(code && "font-mono text-body tracking-[0.12em] uppercase", className)}
-        aria-invalid={invalid || undefined}
-        aria-describedby={hint ? hintId : undefined}
-        {...input}
-      />
-      {hint ? (
-        <p id={hintId} className="text-label text-muted [&_code]:font-mono [&_code]:text-meta [&_code]:text-ink">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function Alert({ children }: { children: ReactNode }) {
   return <AlertBox>{children}</AlertBox>;

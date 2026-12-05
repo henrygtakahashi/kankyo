@@ -4,7 +4,7 @@ import { api, attempt } from "../lib/api";
 import { Board, ShellBar } from "../board/Board";
 import { LogOutEverywhere } from "../board/LogOutEverywhere";
 import { copy } from "../lib/copy";
-import { PageFoot } from "../ui";
+import { PageFoot } from "../components/page-foot";
 
 /** The Board. In slice 1 ticket 01 it has no Instances yet, so it shows its empty state. */
 export function BoardPage() {

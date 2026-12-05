@@ -4,19 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { copy } from "./lib/copy";
-import { ThemeSwitch } from "./components/theme-switch";
-
-export function Lockup() {
-  return (
-    <span className="inline-flex items-baseline gap-2 text-body font-[650] tracking-[-0.005em] no-underline">
-      {copy.brand}
-      <span lang="ja" aria-hidden="true" className="text-label font-normal tracking-[0.08em] text-muted">
-        {copy.brandJa}
-      </span>
-    </span>
-  );
-}
+import { Lockup } from "../../components/lockup";
+import { PageFoot } from "../../components/page-foot";
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
@@ -59,26 +48,6 @@ export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label:
     <Button type="submit" variant="primary" disabled={busy} aria-busy={busy}>
       {busy ? busyLabel : label}
     </Button>
-  );
-}
-
-/** The foot of every page: where this Kankyō lives, and the theme for this device. */
-/** The page foot. `children` are extra controls for signed-in pages, placed before the theme switch. */
-export function PageFoot({ children }: { children?: ReactNode }) {
-  return (
-    <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-rule px-6 pt-3 pb-4 text-muted narrow:px-4">
-      <p className="mono">
-        {copy.footLocal} · {window.location.host}
-      </p>
-      {children ? (
-        <div className="flex flex-wrap items-start justify-end gap-x-6 gap-y-3">
-          {children}
-          <ThemeSwitch />
-        </div>
-      ) : (
-        <ThemeSwitch />
-      )}
-    </footer>
   );
 }
 

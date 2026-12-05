@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { copy } from "../lib/copy";
-import { Lockup } from "../ui";
+import { Lockup } from "../components/lockup";
 import { formatClock } from "./format";
 import type { Status } from "./view";
 

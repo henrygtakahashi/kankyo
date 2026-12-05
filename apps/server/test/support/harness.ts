@@ -66,6 +66,7 @@ export async function startKankyo(): Promise<Harness> {
   await mkdir(join(webRoot, "assets"), { recursive: true });
   await writeFile(join(webRoot, "index.html"), `<!doctype html>${WEB_APP_MARKER}<div id="root"></div>`);
   await writeFile(join(webRoot, "assets", "app.js"), "console.log('kankyo')");
+  await writeFile(join(webRoot, "theme.js"), "/* theme boot */");
   const clock = new FakeClock();
   const logs: string[] = [];
   const responses: Harness["responses"] = [];

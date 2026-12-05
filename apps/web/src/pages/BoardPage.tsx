@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, attempt } from "../api";
 import { Board, ShellBar } from "../board/Board";
 import { copy } from "../copy";
+import { PageFoot } from "../ui";
 
 /** The Board. In slice 1 ticket 01 it has no Instances yet, so it shows its empty state. */
 export function BoardPage() {
@@ -20,9 +21,10 @@ export function BoardPage() {
   }
 
   return (
-    <>
+    <div className="app-page">
       <ShellBar username={username} onLogout={logout} />
       <Board statuses={[]} asOf={asOf} widgets={[]} />
-    </>
+      <PageFoot />
+    </div>
   );
 }

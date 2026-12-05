@@ -1,5 +1,6 @@
 import { Fragment, useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { copy } from "./copy";
+import { ThemeSwitch } from "./theme/ThemeSwitch";
 
 export function Lockup() {
   return (
@@ -62,6 +63,18 @@ export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label:
   );
 }
 
+/** The foot of every page: where this Kankyō lives, and the theme for this device. */
+export function PageFoot() {
+  return (
+    <footer className="page-foot">
+      <p className="mono">
+        {copy.footLocal} · {window.location.host}
+      </p>
+      <ThemeSwitch />
+    </footer>
+  );
+}
+
 /** Frame shared by first run and login: lockup and step over a hairline, one column, a quiet foot. */
 export function AccessFrame({ step, children }: { step?: string; children: ReactNode }) {
   return (
@@ -71,10 +84,7 @@ export function AccessFrame({ step, children }: { step?: string; children: React
         {step ? <span className="mono">{step}</span> : null}
       </header>
       <main className="access-main">{children}</main>
-      <footer className="access-foot">
-        <span className="mono">{copy.footLocal}</span>
-        <span className="mono">{window.location.host}</span>
-      </footer>
+      <PageFoot />
     </div>
   );
 }

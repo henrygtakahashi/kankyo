@@ -9,6 +9,7 @@ export const copy = {
   brandJa: "環境",
   stepOf: (step: number, total: number) => `${String(step).padStart(2, "0")}/${String(total).padStart(2, "0")}`,
   footLocal: "Local to this homelab",
+  theme: { label: "Theme", system: "System", light: "Light", dark: "Dark" },
 
   setup: {
     codeTitle: "Claim this Kankyō",

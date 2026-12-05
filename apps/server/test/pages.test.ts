@@ -96,3 +96,22 @@ describe("after the web app is rebuilt", () => {
     expect(await res.text()).toContain("/assets/new.js");
   });
 });
+
+describe("the theme boot script", () => {
+  it("is served to anyone as JavaScript, before first run and without a session, and sets no cookie", async () => {
+    for (const stage of ["before first run", "without a session"]) {
+      if (stage === "without a session") await createOwner();
+      const res = await kankyo.request("/theme.js");
+      expect(res.status, stage).toBe(200);
+      expect(res.headers.get("content-type"), stage).toMatch(/^text\/javascript/);
+      expect(res.headers.get("set-cookie"), stage).toBeNull();
+    }
+  });
+
+  it("has no server side: no API route stores a theme", async () => {
+    await createOwner();
+    await kankyo.client.api.login.$post({ json: owner });
+    const res = await kankyo.request("/api/theme", { method: "PUT", body: "dark" });
+    expect(res.status).toBe(404);
+  });
+});

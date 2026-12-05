@@ -55,7 +55,8 @@ export function buildApp(ctx: AppContext, webRoot: string) {
     })
     .delete("/sessions/others", (c) => {
       const ended = deleteOtherSessions(ctx, c.var.session);
-      ctx.logger.info("log out everywhere: other sessions deleted", { ended });
+      // The device is "web" in this slice (spec); the Audit entry for this comes in ticket 08.
+      ctx.logger.info("log out everywhere: other sessions deleted", { ended, device: "web" });
       return c.json({ ended });
     });
 

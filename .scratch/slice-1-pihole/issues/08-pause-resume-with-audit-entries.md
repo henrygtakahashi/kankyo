@@ -20,4 +20,7 @@
 - [ ] Database-level test: a fresh Audit entry can't be deleted; a 91-day-old entry is removed by the cleanup job
 - [ ] Seam 2 component tests: Action buttons disabled with a reason when Status is `down`, `auth_error` or unknown, and hidden when Actions are switched off
 - [ ] The activity page is added to the secrets check, and no Audit entry (including its error message and parameters) ever contains the Credential, even when the Action fails (tested)
+- [ ] The `audit_log` table accepts account events: `app` and `instance_name` are nullable (deferred from ticket 04)
+- [ ] The glossary's **Audit entry** definition covers account events as well as Actions (deferred from ticket 04)
+- [ ] "Log out everywhere" writes an Audit entry with the number of sessions ended and the device, with a test that the entry never contains a session token or cookie value (deferred from ticket 04)
 - [ ] **Manual acceptance check (slice 1 done):** against the real Pi-hole at `http://192.168.1.2:8081`, switch Actions on, pause for 5 minutes from the Widget, confirm Pi-hole's own UI shows blocking disabled with about 5 minutes remaining, then resume from the Widget

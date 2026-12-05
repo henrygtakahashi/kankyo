@@ -5,7 +5,7 @@
 - Secrets never in git, never in logs, never sent back to the browser.
 - Initial context: `docs/INITIAL_CONTEXT.md`
 - UI work: read PRODUCT.md before touching any component.
-- Styling: Tailwind v4 + shadcn/ui; tokens live in DESIGN.md.
+- Styling: Tailwind v4 + shadcn/ui on Base UI (never Radix); tokens live in DESIGN.md. Every UI component is in the CSP gallery (`apps/web/test/csp`), whose test must pass.
 
 ## Agent skills
 

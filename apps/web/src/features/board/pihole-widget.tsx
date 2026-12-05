@@ -134,8 +134,9 @@ export function PiholeWidget({
 }: {
   view: PiholeWidgetView;
   now: number;
-  onPause: (minutes: 5 | 15 | 30) => void;
-  onResume: () => void;
+  /** Without both handlers the Widget shows no Actions (the Board gets them in ticket 10). */
+  onPause?: (minutes: 5 | 15 | 30) => void;
+  onResume?: () => void;
 }) {
   const snap = view.snapshot;
   const stale = view.status !== "ok";
@@ -170,14 +171,14 @@ export function PiholeWidget({
           <ReadingValue>{snap ? formatCount(snap.queriesTotal) : "—"}</ReadingValue>
         </Reading>
         <Reading label="Blocked, 24 h">
-          <ReadingValue unit="%">{snap ? formatPercent(snap.percentBlocked) : "—"}</ReadingValue>
+          {snap ? <ReadingValue unit="%">{formatPercent(snap.percentBlocked)}</ReadingValue> : <ReadingValue>—</ReadingValue>}
           {snap ? <PercentScale value={snap.percentBlocked} /> : null}
         </Reading>
       </Readings>
 
       <AgeLine view={view} now={now} />
 
-      {view.actionsEnabled ? (
+      {view.actionsEnabled && onPause && onResume ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 narrow:not-has-[>p]:flex-nowrap narrow:not-has-[>p]:gap-2">
           <div className="flex items-center gap-1" role="group" aria-label="Pause blocking for">
             <span className="mr-1 text-label font-[550] narrow:hidden" aria-hidden="true">

@@ -4,17 +4,33 @@ import { join } from "node:path";
 import { hc } from "hono/client";
 import { createKankyo, createLogger, type AppType, type Clock } from "../../index.js";
 
-/** A clock the test moves by hand. */
+/** A clock the test moves by hand. Moving it runs every timer that falls due, in order. */
 export class FakeClock implements Clock {
   #now: number;
+  #timers: { at: number; run: () => void }[] = [];
   constructor(start = Date.UTC(2026, 11, 4, 12, 0, 0)) {
     this.#now = start;
   }
   now(): number {
     return this.#now;
   }
+  after(ms: number, run: () => void): () => void {
+    const timer = { at: this.#now + ms, run };
+    this.#timers.push(timer);
+    return () => {
+      this.#timers = this.#timers.filter((t) => t !== timer);
+    };
+  }
   advance(ms: number): void {
-    this.#now += ms;
+    const until = this.#now + ms;
+    for (;;) {
+      const due = this.#timers.filter((t) => t.at <= until).sort((a, b) => a.at - b.at)[0];
+      if (!due) break;
+      this.#timers = this.#timers.filter((t) => t !== due);
+      this.#now = Math.max(this.#now, due.at);
+      due.run();
+    }
+    this.#now = until;
   }
 }
 
@@ -52,6 +68,10 @@ export interface Harness {
   responses: { status: number; headers: Headers; body: string }[];
   /** Stops the server and starts a new one on the same database and keys. */
   restart: () => void;
+  /** Resolves once every poll in flight has finished. */
+  idle: () => Promise<void>;
+  /** Moves the clock, then waits for the polls that fell due. */
+  tick: (ms: number) => Promise<void>;
   /** A fresh browser: same server, empty cookie jar. `address` is the TCP peer it connects from. */
   newBrowser: (options?: BrowserOptions) => Pick<Harness, "client" | "request">;
   close: () => Promise<void>;
@@ -141,11 +161,17 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
     responses,
     newBrowser: browser,
     restart: () => {
-      kankyo.close();
+      // The old server's timers stop at once; its Pi-hole logouts finish in the background.
+      void kankyo.close();
       kankyo = boot();
     },
+    idle: () => kankyo.idle(),
+    tick: async (ms) => {
+      clock.advance(ms);
+      await kankyo.idle();
+    },
     close: async () => {
-      kankyo.close();
+      await kankyo.close();
       await rm(dir, { recursive: true, force: true });
     },
   };

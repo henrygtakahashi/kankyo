@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { api } from "./lib/api";
 import { LoginPage, SetupPage } from "./features/auth";
-import { BoardPage } from "./features/board";
+import { BoardPage, loadBoard } from "./features/board";
 import { AddInstancePage, InstancePage, InstancesPage, loadInstance, loadInstances } from "./features/instances";
 
 /**
@@ -51,7 +51,11 @@ const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   beforeLoad: signedIn,
-  component: BoardPage,
+  loader: () => loadBoard(),
+  component: function BoardRoute() {
+    const { username } = boardRoute.useRouteContext();
+    return <BoardPage username={username} initial={boardRoute.useLoaderData()} />;
+  },
 });
 
 const instancesRoute = createRoute({

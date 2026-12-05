@@ -36,9 +36,9 @@ const server = serve({ fetch: kankyo.app.fetch, hostname, port }, (info) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     logger.info("shutdown", { signal });
+    // Stop taking requests, then stop polling and log out of every Instance before exiting.
     server.close(() => {
-      kankyo.close();
-      process.exit(0);
+      void kankyo.close().finally(() => process.exit(0));
     });
   });
 }

@@ -1,23 +1,48 @@
-import { useRouteContext } from "@tanstack/react-router";
+import type { BoardResponse } from "@kankyo/core";
 import { useEffect, useState } from "react";
 import { api, attempt } from "../../lib/api";
 import { Board } from "./board";
+import { LiveBoard } from "./live-board";
+import { loadBoard } from "./board-api";
 import { LogOutEverywhere } from "../auth";
 import { copy } from "../../lib/copy";
 import { PageFoot } from "../../components/page-foot";
 import { ShellBar } from "../../components/shell-bar";
 import { useLogOut } from "../../lib/use-log-out";
 
-/** The Board. In slice 1 ticket 01 it has no Instances yet, so it shows its empty state. */
-export function BoardPage() {
-  const { username } = useRouteContext({ from: "/" });
-  const [asOf] = useState(() => Date.now());
+/** How often the page asks for the Board again; the server itself polls each Instance every 15 s. */
+const REFRESH_MS = 5000;
+
+/**
+ * The Board, kept current: it asks the server again every 5 seconds and redraws every second,
+ * so ages and a pause's time left move. Ages are measured on the server's clock, corrected by
+ * the difference seen when the Board arrived.
+ */
+export function BoardPage({ username, initial }: { username: string; initial: BoardResponse | "failed" }) {
+  const [response, setResponse] = useState(initial === "failed" ? undefined : initial);
+  const [offset, setOffset] = useState(() => (initial === "failed" ? 0 : initial.now - Date.now()));
+  const [now, setNow] = useState(() => Date.now() + offset);
+  const logout = useLogOut();
 
   useEffect(() => {
     document.title = `${copy.board.title} · ${copy.brand}`;
   }, []);
 
-  const logout = useLogOut();
+  useEffect(() => {
+    const refresh = setInterval(() => {
+      void loadBoard().then((next) => {
+        if (next === "failed") return;
+        setResponse(next);
+        setOffset(next.now - Date.now());
+      });
+    }, REFRESH_MS);
+    return () => clearInterval(refresh);
+  }, []);
+
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now() + offset), 1000);
+    return () => clearInterval(tick);
+  }, [offset]);
 
   async function endOtherSessions() {
     const res = await attempt(() => api.sessions.others.$delete());
@@ -29,7 +54,7 @@ export function BoardPage() {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
       <ShellBar username={username} current="board" onLogout={() => void logout()} />
-      <Board statuses={[]} asOf={asOf} widgets={[]} />
+      {response ? <LiveBoard response={response} now={now} /> : <Board statuses={[]} asOf={now} widgets={[]} />}
       <PageFoot>
         <LogOutEverywhere endOthers={endOtherSessions} />
       </PageFoot>

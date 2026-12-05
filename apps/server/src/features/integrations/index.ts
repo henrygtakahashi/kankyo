@@ -1,6 +1,7 @@
 /** Integrations: Kankyō's built-in support for each App. Its public entry point. */
 import type { AppKey, ConnectionOutcome } from "@kankyo/core";
 import { testPiholeConnection, type ConnectionTarget } from "./pihole/connection-test.js";
+import { PiholeSession, type ReadResult } from "./pihole/session.js";
 
 export type { ConnectionTarget } from "./pihole/connection-test.js";
 
@@ -11,4 +12,48 @@ const connectionTests: Record<AppKey, (target: ConnectionTarget) => Promise<Conn
 /** Tests the connection to an Instance of the given App with the given Credential. */
 export function testConnection(app: AppKey, target: ConnectionTarget): Promise<ConnectionOutcome> {
   return connectionTests[app](target);
+}
+
+export type { ReadResult } from "./pihole/session.js";
+
+/** Where an Instance is and how to log in to it, for a read. */
+export interface ReadTarget {
+  app: AppKey;
+  url: string;
+  /** Asked for only when a login is needed. */
+  password: () => string;
+  pin: string | null;
+  timeoutMs: number;
+}
+
+const newSession: Record<AppKey, () => PiholeSession> = { pihole: () => new PiholeSession() };
+
+/**
+ * The live sessions Kankyō holds with Instances, one per Instance, kept between reads so polls
+ * reuse one login. Ended when an Instance is deleted and when Kankyō shuts down.
+ */
+export class IntegrationSessions {
+  #sessions = new Map<string, PiholeSession>();
+
+  /** Reads an Instance's Data points through its session. */
+  read(instanceId: string, target: ReadTarget): Promise<ReadResult> {
+    let session = this.#sessions.get(instanceId);
+    if (!session) {
+      session = newSession[target.app]();
+      this.#sessions.set(instanceId, session);
+    }
+    return session.read(target);
+  }
+
+  /** Logs out of one Instance and forgets its session. */
+  async end(instanceId: string): Promise<void> {
+    const session = this.#sessions.get(instanceId);
+    this.#sessions.delete(instanceId);
+    await session?.logout();
+  }
+
+  /** Logs out of every Instance (shutdown). */
+  async endAll(): Promise<void> {
+    await Promise.all([...this.#sessions.keys()].map((id) => this.end(id)));
+  }
 }

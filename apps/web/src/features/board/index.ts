@@ -4,5 +4,7 @@
  */
 export { Board, type Placement } from "./board";
 export { BoardPage } from "./board-page";
+export { loadBoard } from "./board-api";
+export { LiveBoard } from "./live-board";
 export { AgeLine, PiholeWidget, Reading, ReadingValue, Readings, StatusMark } from "./pihole-widget";
 export type { Blocking, PiholeWidgetView, Status } from "./view";

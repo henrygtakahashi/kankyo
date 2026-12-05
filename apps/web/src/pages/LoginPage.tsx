@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, attempt, errorOf } from "../api";
+import { api, attempt, errorOf, retryAfterMinutes } from "../api";
 import { copy, type ErrorKey } from "../copy";
 import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton } from "../ui";
 
@@ -11,6 +11,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorKey | undefined>();
+  const [waitMinutes, setWaitMinutes] = useState(0);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export function LoginPage() {
     setBusy(false);
     if (res === "unreachable") return setError("unreachable");
     if (res.status === 204) return void navigate({ to: "/", replace: true });
+    setWaitMinutes(res.status === 429 ? retryAfterMinutes(res) : 0);
     setError(await errorOf(res));
     passwordRef.current?.select();
   }
@@ -41,7 +43,9 @@ export function LoginPage() {
           <Lede>{copy.login.lede}</Lede>
         )}
         <AccessForm onSubmit={submit}>
-          {error ? <Alert>{copy.errors[error]}</Alert> : null}
+          {error ? (
+            <Alert>{error === "rate_limited" && waitMinutes > 0 ? copy.login.rateLimited(waitMinutes) : copy.errors[error]}</Alert>
+          ) : null}
           <Field
             label={copy.login.usernameLabel}
             name="username"

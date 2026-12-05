@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UiProviders } from "../../src/providers";
 import { LogOutEverywhere } from "../../src/board/LogOutEverywhere";
 import { ThemeSwitch } from "../../src/theme/ThemeSwitch";
 
@@ -53,10 +54,8 @@ function Gallery() {
         <Badge tone="muted">unknown</Badge>
       </section>
       <Card className="p-4">A card</Card>
-      <Card asChild>
-        <article aria-label="A card as an article" className="p-4">
-          An article card
-        </article>
+      <Card render={<article />} aria-label="A card as an article" className="p-4">
+        An article card
       </Card>
       <ThemeSwitch />
       <LogOutEverywhere endOthers={() => Promise.resolve(2)} />
@@ -66,6 +65,8 @@ function Gallery() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Gallery />
+    <UiProviders>
+      <Gallery />
+    </UiProviders>
   </StrictMode>,
 );

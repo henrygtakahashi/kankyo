@@ -34,7 +34,7 @@ export function ThemeSwitch() {
   return (
     <div className="flex items-center gap-3 text-label">
       <span id={labelId}>{copy.theme.label}</span>
-      <RadioGroup aria-labelledby={labelId} value={choice} onValueChange={(value) => choose(parseTheme(value))}>
+      <RadioGroup aria-labelledby={labelId} value={choice} onValueChange={(value) => choose(parseTheme(typeof value === "string" ? value : null))}>
         {CHOICES.map((option) => (
           <RadioGroupItem key={option} value={option}>
             {copy.theme[option]}

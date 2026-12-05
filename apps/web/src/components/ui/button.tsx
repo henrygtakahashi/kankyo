@@ -1,10 +1,10 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { Slot } from "radix-ui";
-import type * as React from "react";
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "@/lib/utils";
 
 /**
- * shadcn/ui Button, restyled to DESIGN.md (ADR-0014). Presses scale to 0.97 (none under reduced
+ * shadcn/ui Button on Base UI, restyled to DESIGN.md (ADR-0014). A native <button>; `render`
+ * swaps the element when needed. Presses scale to 0.97 (none under reduced
  * motion); colour changes are 150ms. Every variant keeps a 1px border so heights never shift.
  */
 const buttonVariants = cva(
@@ -37,14 +37,15 @@ const buttonVariants = cva(
   },
 );
 
-function Button({
-  className,
-  variant,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "button";
-  return <Comp data-slot="button" data-variant={variant} className={cn(buttonVariants({ variant, className }))} {...props} />;
+function Button({ className, variant, ...props }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      data-variant={variant}
+      className={cn(buttonVariants({ variant, className: typeof className === "string" ? className : undefined }))}
+      {...props}
+    />
+  );
 }
 
 export { Button, buttonVariants };

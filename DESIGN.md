@@ -202,3 +202,7 @@ Motion is short and mechanical: 150–200ms, `cubic-bezier(0.23, 1, 0.32, 1)`, n
 - Don't add shadows, gradients, glass or one-sided border accents.
 - Don't insert, remove or resize a control next to others when state changes; hide it in its reserved slot instead.
 - Don't animate keyboard-driven actions or anything that repeats every poll beyond the age bar.
+
+## Pending
+
+- **Checking… looks like down (ticket 12):** "The checking… state currently uses the same red hatched line and salmon text as down. Checking is a transient state, not a failure: give it a neutral, muted treatment (no red, no failure hatching) so that down and checking are distinguishable at a glance, with the text still carrying the meaning and AA contrast in both themes." Until then the age line shows checking… in red hatching and the danger tone, as described under Components.

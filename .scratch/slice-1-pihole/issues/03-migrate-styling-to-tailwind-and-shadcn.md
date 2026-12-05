@@ -9,7 +9,7 @@
 - **The design preview keeps working** (`apps/web/preview/board.html`, every state).
 - **The ticket 01 Widget test** is rewritten to query by role and accessible name instead of CSS classes and `styles.css`.
 
-**Position:** done after ticket 02 and before ticket 04 (`ORDER.md`).
+**Position:** done after ticket 02 and before ticket 04 (`ticket-order.md`).
 
 **Blocked by:** 02
 

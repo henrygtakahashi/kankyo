@@ -17,7 +17,7 @@ Code is organized by feature, in the frontend and in the server:
 ## Consequences
 
 - From ticket 06 on, every new file and folder follows both rules.
-- The existing layout predates the rules and isn't changed by this decision. The renames and moves that would bring it in line are proposed in `.scratch/layout-refactor/proposal.md`. The owner decides whether and when to apply them, and where that work goes in `ORDER.md`.
+- The existing layout predates the rules. Ticket 06 brings it in line as a pure refactor, with the scope in `.scratch/layout-refactor/proposal.md` as amended by the owner's decisions. `ORDER.md` and `docs/INITIAL_CONTEXT.md` were renamed to `ticket-order.md` and `docs/initial-context.md` before it.
 - Tests live next to the code they test, inside `src/`. Each package's build must therefore exclude `*.test.ts(x)` and test helpers from its output.
-- Code that composes features (the server factory and the route table, the web app's router and page shell) imports each feature through its `index`. That composition is the only place shared code depends on features.
-- Migrations become files named `NNNN-kebab-title.sql` when they move out of code. The number is the schema version (`PRAGMA user_version`), so existing databases are unaffected.
+- Code that composes features (the server factory and the route table, the web app's router) imports each feature through its `index`. Otherwise shared code (`components/`, `lib/`, `shared/`) never imports from a feature. The theme switch is shared UI, in `components/` and `lib/`, not a feature.
+- Migrations are files named `NNNN-kebab-title.sql`, starting with `0001-initial-schema.sql`, copied into the build output and the container image by a build step. The number is the schema version (`PRAGMA user_version`), so a database that already recorded a version re-runs nothing.

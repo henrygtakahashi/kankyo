@@ -3,7 +3,7 @@
 - Language: English in code, docs, issues, commits and PRs.
 - Non-negotiable principle: zero third parties (no analytics, CDN, Sentry or cloud builds).
 - Secrets never in git, never in logs, never sent back to the browser.
-- Initial context: `docs/INITIAL_CONTEXT.md`
+- Initial context: `docs/initial-context.md`
 - UI work: read PRODUCT.md before touching any component.
 - Styling: Tailwind v4 + shadcn/ui on Base UI (never Radix); tokens live in DESIGN.md. Every UI component is in the CSP gallery (`apps/web/test/csp`), whose test must pass.
 - All file and folder names in the repository use kebab-case (radio-group.tsx, use-theme.ts, session-hardening.test.ts, 0001-initial-schema.sql). This covers apps/web, apps/server, packages/core, apps/mobile, scripts, tests, migrations and docs. It applies to names of files and folders only: identifiers inside code and the database (table and column names stay snake_case, the SQL convention) are not affected. Files whose names are fixed by tools or convention keep them (README.md, CLAUDE.md, DESIGN.md, PRODUCT.md, GLOSSARY.md, Dockerfile, package.json, tsconfig.json, lockfiles and similar); ADR files keep their number prefix plus a kebab-case title. See ADR-0015.
@@ -25,4 +25,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Ticket order
 
-Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ORDER.md`. Never start a ticket until every ticket before it is done and merged. Never reorder, skip, split or merge tickets without my explicit approval; if you think the order should change, say so and wait. Each ticket is one task: do not start the next one in the same task.
+Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ticket-order.md`. Never start a ticket until every ticket before it is done and merged. Never reorder, skip, split or merge tickets without my explicit approval; if you think the order should change, say so and wait. Each ticket is one task: do not start the next one in the same task.

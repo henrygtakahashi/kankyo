@@ -10,7 +10,7 @@ The native Android app (Expo) comes after the MVP and is a separate surface. In 
 
 ## Stack
 
-Decided by the owner before init (`docs/INITIAL_CONTEXT.md`): a monorepo with a Hono server on Node.js LTS, a Vite + React + TanStack Router web app served by that server, an Expo app for Android only (after the MVP), and shared zod schemas typed end to end through Hono RPC. SQLite is the single source of truth. It ships as one Docker container behind Caddy.
+Decided by the owner before init (`docs/initial-context.md`): a monorepo with a Hono server on Node.js LTS, a Vite + React + TanStack Router web app served by that server, an Expo app for Android only (after the MVP), and shared zod schemas typed end to end through Hono RPC. SQLite is the single source of truth. It ships as one Docker container behind Caddy.
 
 ## Users
 

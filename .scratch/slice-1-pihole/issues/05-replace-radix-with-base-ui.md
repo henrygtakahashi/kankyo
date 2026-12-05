@@ -10,7 +10,7 @@
 - **Base UI under the CSP:** `CSPProvider` with `disableStyleElements`. ScrollArea is not used, and neither is Select with `alignItemWithTrigger`. The Base UI version is pinned exactly.
 - **ADR:** ADR-0014 is amended, or a new ADR written, with the result. The CLAUDE.md styling line is updated if needed.
 
-**Position:** done after ticket 04 and before ticket 06 (`ORDER.md`).
+**Position:** done after ticket 04 and before ticket 06 (`ticket-order.md`).
 
 **Blocked by:** 04
 

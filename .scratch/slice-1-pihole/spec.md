@@ -255,7 +255,7 @@ None. This is a greenfield repository, and these tests become the prior art for 
 
 ## Further Notes
 
-- **Ticket order:** vertical slices, each ending in something visible in the browser. The outline below is the original plan; the ticket files, their numbers and their binding order are in `ORDER.md`:
+- **Ticket order:** vertical slices, each ending in something visible in the browser. The outline below is the original plan; the ticket files, their numbers and their binding order are in `ticket-order.md`:
   1. **First-run setup and login:** setup code, user creation, login, logout, "log out everywhere", sessions, security headers, login rate limiting with forwarded headers trusted only from the proxy (and its test). Includes bootstrap: migrations, master key, the server serving the web app.
   2. **Add a Pi-hole Instance with the connection test:** Instance screens, every test outcome, encrypted Credential, certificate trust, re-test, replace, delete, the Actions switch.
   3. **Default Widget with live Data points:** poller, SID lifecycle, Snapshot, Status, the Board with grid and stacking, stale-key placeholders, the contract test.

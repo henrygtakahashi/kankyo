@@ -7,7 +7,7 @@
 - **Storage:** the choice is stored per device, in the browser. There is no server setting and no database column.
 - **No flash:** the theme is applied before first paint, so a page never flashes the wrong theme. ADR-0006's strict CSP forbids plain inline scripts, so whatever applies the theme early must fit that CSP (for example, an inline script allowed by its hash, or a small external script that blocks rendering in the document head). The CSP is not loosened for this.
 - **Following the system:** while set to System, Kankyō follows the device's setting live, including when it changes while a page is open.
-- **Timing:** this ticket is done right after ticket 01 (`ORDER.md`). It doesn't change the scope of any other ticket.
+- **Timing:** this ticket is done right after ticket 01 (`ticket-order.md`). It doesn't change the scope of any other ticket.
 
 **Blocked by:** 01
 

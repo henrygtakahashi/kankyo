@@ -1,6 +1,11 @@
 # Layout refactor proposal (ADR-0015)
 
-**Status:** proposal only. Nothing here is applied. The owner decides whether and when, and where it goes in `ORDER.md`. It is not a ticket.
+**Status:** approved by the owner on 2026-12-05, amended by their decisions 1 to 3 (below), as the scope of ticket 06 (`.scratch/slice-1-pihole/issues/06-refactor-to-kebab-case-names-and-feature-based-layout.md`). Not applied yet.
+
+**Owner's decisions (2026-12-05):**
+1. `ORDER.md` became `ticket-order.md` and `docs/INITIAL_CONTEXT.md` became `docs/initial-context.md`, with every reference updated. Done on `main` before ticket 06, so they are not part of it.
+2. The theme switch is shared UI, not a feature: it goes to `components/` and `lib/`, and shared code never imports from a feature. There is no `theme` feature folder.
+3. Migrations become `.sql` files (`0001-initial-schema.sql`), copied into the build output and the container image by a build step, with a test that the built output contains them. The schema version already recorded in existing databases keeps them from re-running.
 
 Taken from the repository at the commit that added ADR-0015. Files that only move keep their content; imports change to follow them. Every move is a `git mv`, so history follows the file.
 
@@ -21,14 +26,14 @@ Exempt, so not listed: `README.md`, `CLAUDE.md`, `DESIGN.md`, `PRODUCT.md`, `GLO
 | `apps/web/src/theme/ThemeSwitch.tsx` | `theme-switch.tsx` | moved in section 2 |
 | `apps/web/src/theme/ThemeSwitch.test.tsx` | `theme-switch.test.tsx` | moved in section 2 |
 | `apps/web/preview/SampleWidget.tsx` | `apps/web/preview/sample-widget.tsx` | |
-| `docs/INITIAL_CONTEXT.md` | `docs/initial-context.md` | named in CLAUDE.md, which needs the new path |
-| `.scratch/slice-1-pihole/ORDER.md` | `.scratch/slice-1-pihole/order.md` | needs the owner's call: CLAUDE.md, every ticket and many commits call it `ORDER.md`. Treating it like `README.md`, as a convention-fixed name, is the alternative, and then nothing changes. |
+| `docs/INITIAL_CONTEXT.md` | `docs/initial-context.md` | done before ticket 06 (decision 1) |
+| `.scratch/slice-1-pihole/ORDER.md` | `.scratch/slice-1-pihole/ticket-order.md` | done before ticket 06 (decision 1) |
 
 No folder name breaks the rule. Everything else (server, core, tests, docs, ADRs, tickets) is already kebab-case.
 
 ## 2. Frontend: feature layout
 
-Today `apps/web/src` is split by kind (`pages/`, `board/`, `theme/`, a shared `ui.tsx`), not by feature. Proposed:
+Today `apps/web/src` is split by kind (`pages/`, `board/`, `theme/`, a shared `ui.tsx`), not by feature. Target:
 
 ```
 apps/web/src/
@@ -36,7 +41,9 @@ apps/web/src/
   components/ui/*                      (shadcn/Base UI: stay)
   components/page-foot.tsx             (PageFoot, from ui.tsx)
   components/lockup.tsx                (Lockup, from ui.tsx)
+  components/theme-switch.tsx, components/theme-switch.test.tsx   (from theme/ThemeSwitch*.tsx; decision 2)
   lib/utils.ts, lib/utils.test.ts      (stay)
+  lib/theme.ts, lib/theme-boot.test.ts (from theme/theme.ts and theme/boot.test.ts; decision 2)
   lib/api.ts, lib/api.test.ts          (from src/api.ts, src/api.test.ts)
   lib/copy.ts                          (from src/copy.ts)
   features/auth/
@@ -49,9 +56,6 @@ apps/web/src/
     index.ts                           (exports BoardPage, Board, ShellBar, PiholeWidget, view types)
     board-page.tsx                     (from pages/BoardPage.tsx)
     board.tsx, pihole-widget.tsx, pihole-widget.test.tsx, format.ts, view.ts   (from board/)
-  features/theme/
-    index.ts                           (exports ThemeSwitch)
-    theme-switch.tsx, theme-switch.test.tsx, theme.ts, boot.test.ts   (from theme/)
 ```
 
 - **`ui.tsx` is split in two, not just moved.** Its access-screen parts belong to `auth`. `Lockup` and `PageFoot` are used by both `auth` and `board`, so they go to `components/`.
@@ -60,9 +64,9 @@ apps/web/src/
 - **`copy.ts`** goes to `lib/` as one file. Splitting it per feature is possible later, but not needed for the rule.
 - **The design preview** (`apps/web/preview/`) imports `features/board` and `components/` through their entry points.
 
-**Decision for the owner:** `components/page-foot.tsx` renders the `ThemeSwitch`, so shared code would import a feature (`features/theme`). Either accept that, through `features/theme/index.ts` only, or keep the theme switch as shared UI under `components/theme-switch/`. I recommend the first: the theme is a feature with its own state and storage, and the dependency goes one way.
+**Theme (decision 2):** the theme switch is shared UI, so `components/page-foot.tsx` renders `components/theme-switch.tsx`, and the theme state and storage live in `lib/theme.ts`. `public/theme.js`, the boot script, stays where it is. Shared code (`components/`, `lib/`) never imports from `features/`.
 
-After the moves, feature dependencies are `board -> auth`, and `auth`, `board`, and `components/page-foot -> theme`. There are no cycles.
+After the moves, the only feature dependency is `board -> auth` (through `features/auth/index.ts`). There are no cycles.
 
 ## 3. Server: feature layout
 
@@ -104,22 +108,22 @@ apps/server/src/
 
 `packages/core` already fits: shared Zod schemas, with nothing feature-specific. No change.
 
-## 4. Database migrations
+## 4. Database migrations (decision 3)
 
-Today there is one migration, written inline as the first entry of the array in `apps/server/src/migrations.ts`. Its number is its position plus one, recorded in `PRAGMA user_version`. If migrations move to files:
+Today there is one migration, written inline as the first entry of the array in `apps/server/src/migrations.ts`. Its number is its position plus one, recorded in `PRAGMA user_version`. It becomes a file:
 
 | Today | File |
 |---|---|
 | `migrations[0]` ("0001: access … and general settings": `users`, `sessions`, `settings`) | `apps/server/src/shared/migrations/0001-initial-schema.sql` |
 
-- The loader reads `NNNN-*.sql` files in number order and applies those above `user_version`, exactly as the array works today. The number in the file name is the version, so a database at version 1 stays at version 1 and nothing re-runs.
-- The SQL text moves unchanged. ADR rule: a shipped migration is never edited.
+- **The loader** reads the `NNNN-*.sql` files in number order and applies those above `user_version`, as the array works today. The number in the file name is the version. A database already at version 1 stays at version 1 and nothing re-runs; a test boots on a database created by today's code and checks exactly that.
+- **The SQL moves unchanged.** A shipped migration is never edited.
+- **Build:** a build step copies the `.sql` files into the server's `dist/`, next to the compiled loader, and so into the container image. A test checks that the built output contains every migration file.
 - Later migrations follow the pattern, for example `0002-instances-and-credentials.sql`.
-- The `.sql` files have to reach `dist/`, and the container image, next to the compiled loader: a copy step in the server's build. Alternatively, the migrations stay inline in TypeScript, with only the comment naming each one. The naming rule then doesn't apply, since there are no files.
 
 ## 5. Smallest set, in order
 
-1. Server: add `shared/context.ts` and break the `app.ts` type cycle. Move files into `shared/` and `features/auth/` and `features/web-app/`, with an `index.ts` per feature. Move tests next to their code, then update the tsconfigs and the Vitest include. Optionally, migrations to files.
-2. Frontend: split `ui.tsx`, then `git mv` into `features/auth`, `features/board`, `features/theme`, `components/` and `lib/` with kebab-case names. Add one `index.ts` per feature, and update imports in `router.tsx`, the preview and the CSP gallery.
-3. Names: rename `preview/SampleWidget.tsx` and `docs/INITIAL_CONTEXT.md`, and update CLAUDE.md. `ORDER.md` changes only if the owner chooses to rename it.
+1. Server: add `shared/context.ts` and break the `app.ts` type cycle. Move files into `shared/` and `features/auth/` and `features/web-app/`, with an `index.ts` per feature. Move tests next to their code, then update the tsconfigs and the Vitest include. Migrations to `.sql` files with the build copy and its test.
+2. Frontend: split `ui.tsx`, then `git mv` into `features/auth`, `features/board`, `components/` and `lib/` with kebab-case names. Add one `index.ts` per feature, and update imports in `router.tsx`, the preview and the CSP gallery.
+3. Names: rename `preview/SampleWidget.tsx` to `preview/sample-widget.tsx`. (`ticket-order.md` and `docs/initial-context.md` were renamed before ticket 06.)
 4. Check: all tests, lint, typecheck, build, and the 60-screenshot pixel diff against `main` (expected: identical) and the CSP test.

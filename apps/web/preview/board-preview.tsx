@@ -7,7 +7,8 @@ import "@fontsource-variable/martian-mono";
 import "../src/index.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Board, PiholeWidget, ShellBar } from "../src/features/board";
+import { ShellBar } from "../src/components/shell-bar";
+import { Board, PiholeWidget } from "../src/features/board";
 import { UiProviders } from "../src/providers";
 import type { Blocking, PiholeWidgetView, Status } from "../src/features/board";
 import { SampleWidget, type SampleWidgetView } from "./sample-widget";
@@ -178,7 +179,7 @@ function Preview() {
           <input type="checkbox" className="m-[3px_3px_3px_4px]" checked={actionsEnabled} onChange={(e) => setActionsEnabled(e.target.checked)} /> Actions on
         </label>
       </div>
-      <ShellBar username="owner" onLogout={() => undefined} />
+      <ShellBar username="owner" current="board" onLogout={() => undefined} />
       <Board
         asOf={now}
         statuses={scenario === "empty" ? [] : scenario === "many" ? [state.status, ...samples.map((w) => w.view.status)] : [state.status]}

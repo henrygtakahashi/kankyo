@@ -42,15 +42,20 @@ export const copy = {
       `Too many failed sign-ins from this device. Try again in ${minutes === 1 ? "1 minute" : `${minutes} minutes`}.`,
   },
 
-  board: {
+  shell: {
     navBoard: "Board",
+    navInstances: "Instances",
     signedInAs: (username: string) => `Signed in as ${username}`,
     logout: "Log out",
+  },
+
+  board: {
     title: "Board",
     instances: (n: number) => (n === 1 ? "1 Instance" : `${n} Instances`),
     asOf: "as of",
     emptyTitle: "No Instances yet",
     emptyBody: "Widgets appear here once an Instance is added.",
+    addInstance: "Add Instance",
   },
 
   sessions: {

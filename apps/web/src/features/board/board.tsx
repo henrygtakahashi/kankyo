@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { copy } from "../../lib/copy";
-import { Lockup } from "../../components/lockup";
 import { formatClock } from "./format";
 import type { Status } from "./view";
 
@@ -14,29 +13,6 @@ export interface Placement {
 }
 
 const HEALTH_WORDS: Record<Status, string> = { ok: "ok", down: "down", auth_error: "invalid password", unknown: "checking" };
-
-export function ShellBar({ username, onLogout }: { username: string; onLogout: () => void }) {
-  return (
-    <header className="sticky top-0 z-1 flex h-12 items-center gap-8 border-b border-rule bg-ground px-6 narrow:gap-4 narrow:px-4">
-      <Lockup />
-      <nav className="flex flex-1 gap-6 self-stretch" aria-label="Main">
-        <a
-          href="/"
-          aria-current="page"
-          className="-mb-px flex items-center border-b-2 border-transparent text-label font-medium text-muted no-underline aria-[current=page]:border-brass aria-[current=page]:text-ink"
-        >
-          {copy.board.navBoard}
-        </a>
-      </nav>
-      <div className="flex items-center gap-4 text-label text-muted">
-        <span className="narrow:hidden">{copy.board.signedInAs(username)}</span>
-        <Button type="button" variant="quiet" onClick={onLogout}>
-          {copy.board.logout}
-        </Button>
-      </div>
-    </header>
-  );
-}
 
 /**
  * The Board: Widgets placed on an invisible 12-column grid (ADR-0012). The grid is never drawn:
@@ -69,6 +45,9 @@ export function Board({
           <Card className="col-[1/span_6] mt-2 max-w-[34rem] bg-ground px-6 py-4 narrow:col-[1/-1]">
             <h2 className="text-heading font-semibold">{copy.board.emptyTitle}</h2>
             <p className="mt-1 text-pretty text-muted">{copy.board.emptyBody}</p>
+            <Button render={<a href="/instances/new" />} nativeButton={false} className="mt-4 w-auto justify-self-start">
+              {copy.board.addInstance}
+            </Button>
           </Card>
         ) : (
           ordered.map(({ key, placement, node }) => (

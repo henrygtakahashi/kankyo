@@ -22,8 +22,12 @@ const DOMAIN = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
 /** A long run of token characters: a SID, a CSRF token, a hash or a key. */
 const TOKEN = /[A-Za-z0-9+/_=-]{16,}/;
-/** A JSON key that is a plain identifier, such as domains_being_blocked: long, but no token. */
-const IDENTIFIER_KEY = /^[a-z][a-z0-9_]*$/;
+/**
+ * A JSON key that is a plain identifier: words of one case joined by underscores, such as
+ * domains_being_blocked or Pi-hole's EXTERNAL_BLOCKED_NULL. Long, but no token: a SID or a key
+ * has no underscore-separated words.
+ */
+const IDENTIFIER_KEY = /^(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)$/;
 
 interface Found {
   path: string;

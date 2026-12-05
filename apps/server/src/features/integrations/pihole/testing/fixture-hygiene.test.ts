@@ -41,9 +41,15 @@ describe("the fixture check", () => {
     expect(fixtureProblems(withMessage(message))).not.toEqual([]);
   });
 
-  it("lets a long snake_case key through, but not a key that is a domain or a token", () => {
+  it("lets a long snake_case key through, in either case, but not a key that is a domain or a token", () => {
     const keyed = (key: string): PiholeFixture => ({ ...withMessage("ok"), body: { gravity: { [key]: 1 } } });
     expect(fixtureProblems(keyed("domains_being_blocked"))).toEqual([]);
+    // Pi-hole's query status names.
+    expect(fixtureProblems(keyed("EXTERNAL_BLOCKED_NULL"))).toEqual([]);
+    expect(fixtureProblems(keyed("EXTERNAL_BLOCKED_EDE15"))).toEqual([]);
+    // Without an underscore, a long run of one case is still a token.
+    expect(fixtureProblems(keyed("Z9XC1FQE0LMN4PRSTU"))).not.toEqual([]);
+    expect(fixtureProblems(keyed("abcdefghijklmnopqr"))).not.toEqual([]);
     expect(fixtureProblems(keyed("ads.example.com"))).not.toEqual([]);
     expect(fixtureProblems(keyed("z9Xc1fQe0LmN4pRsTuVwY2Ab"))).not.toEqual([]);
   });

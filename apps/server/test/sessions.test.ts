@@ -130,3 +130,32 @@ describe("session lifetime", () => {
     expect(sessionCookie(res)!.attributes).toContain(`max-age=${90 * 86400}`);
   });
 });
+
+describe("log out everywhere", () => {
+  it("ends every other session and keeps the current one", async () => {
+    const phone = kankyo.newBrowser();
+    const laptop = kankyo.newBrowser();
+    await kankyo.client.api.login.$post({ json: owner });
+    await phone.client.api.login.$post({ json: owner });
+    await laptop.client.api.login.$post({ json: owner });
+
+    const res = await kankyo.client.api.sessions.others.$delete();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ended: 2 });
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+    expect((await phone.client.api.me.$get()).status).toBe(401);
+    expect((await laptop.client.api.me.$get()).status).toBe(401);
+  });
+
+  it("ends nothing when this is the only session", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+    const res = await kankyo.client.api.sessions.others.$delete();
+    expect(await res.json()).toEqual({ ended: 0 });
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+  });
+
+  it("needs a session", async () => {
+    expect((await kankyo.client.api.sessions.others.$delete()).status).toBe(401);
+  });
+});

@@ -57,6 +57,12 @@ export function deleteSession(ctx: AppContext, id: string): void {
   ctx.db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
 }
 
+/** "Log out everywhere": ends the owner's other sessions, the recovery path for a lost device. */
+export function deleteOtherSessions(ctx: AppContext, current: Session): number {
+  const result = ctx.db.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").run(current.userId, current.id);
+  return Number(result.changes);
+}
+
 export function setSessionCookie(c: Context, token: string): void {
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,

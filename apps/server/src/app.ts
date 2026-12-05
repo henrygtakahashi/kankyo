@@ -4,7 +4,7 @@ import type { Clock } from "./clock.js";
 import type { Database } from "./database.js";
 import type { Logger } from "./logger.js";
 import { pageRoutes } from "./pages.js";
-import { clearSessionCookie, deleteSession, requireSession } from "./sessions.js";
+import { clearSessionCookie, deleteOtherSessions, deleteSession, requireSession } from "./sessions.js";
 
 export interface AppContext {
   db: Database;
@@ -28,6 +28,11 @@ export function buildApp(ctx: AppContext, webRoot: string) {
       clearSessionCookie(c);
       ctx.logger.info("logout: session deleted");
       return c.body(null, 204);
+    })
+    .delete("/sessions/others", (c) => {
+      const ended = deleteOtherSessions(ctx, c.var.session);
+      ctx.logger.info("log out everywhere: other sessions deleted", { ended });
+      return c.json({ ended });
     });
 
   const app = new Hono().route("/api", api);

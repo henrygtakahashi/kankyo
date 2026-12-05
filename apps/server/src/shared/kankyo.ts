@@ -1,13 +1,15 @@
-import { hasUser } from "./access.js";
+import {
+  clientAddressResolver,
+  generateSetupCode,
+  hasUser,
+  LoginLimiter,
+  type AuthContext,
+} from "../features/auth/index.js";
 import { buildApp } from "./app.js";
-import type { AppContext } from "./shared/context.js";
-import { clientAddressResolver } from "./client-address.js";
-import type { Clock } from "./shared/clock.js";
-import { openDatabase, schemaVersion } from "./shared/database.js";
-import type { Logger } from "./shared/logger.js";
-import { loadOrCreateMasterKey } from "./shared/master-key.js";
-import { LoginLimiter } from "./rate-limit.js";
-import { generateSetupCode } from "./setup-code.js";
+import type { Clock } from "./clock.js";
+import { openDatabase, schemaVersion } from "./database.js";
+import type { Logger } from "./logger.js";
+import { loadOrCreateMasterKey } from "./master-key.js";
 
 export interface KankyoDeps {
   /** SQLite file, normally /data/kankyo.db */
@@ -30,7 +32,7 @@ export function createKankyo(deps: KankyoDeps) {
   const db = openDatabase(deps.databasePath);
   loadOrCreateMasterKey(deps.keysPath);
 
-  const ctx: AppContext = {
+  const ctx: AuthContext = {
     db,
     clock,
     logger,

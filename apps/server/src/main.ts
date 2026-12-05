@@ -2,7 +2,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { systemClock } from "./shared/clock.js";
-import { createKankyo } from "./kankyo.js";
+import { createKankyo } from "./shared/kankyo.js";
 import { createLogger } from "./shared/logger.js";
 
 /**

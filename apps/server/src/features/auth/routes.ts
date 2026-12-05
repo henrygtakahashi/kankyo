@@ -1,11 +1,19 @@
 import { loginRequestSchema, setupCodeSchema, setupRequestSchema } from "@kankyo/core";
 import { Hono } from "hono";
-import type { AppContext } from "./shared/context.js";
-import { unixSeconds } from "./shared/clock.js";
-import { ulid } from "./shared/ids.js";
-import { apiError, validJson } from "./shared/http/api-error.js";
+import type { AppContext } from "../../shared/context.js";
+import type { AuthContext } from "./context.js";
+import { unixSeconds } from "../../shared/clock.js";
+import { ulid } from "../../shared/ids.js";
+import { apiError, validJson } from "../../shared/http/api-error.js";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./passwords.js";
-import { createSession, setSessionCookie } from "./sessions.js";
+import {
+  clearSessionCookie,
+  createSession,
+  deleteOtherSessions,
+  deleteSession,
+  setSessionCookie,
+  type SessionEnv,
+} from "./sessions.js";
 import { setupCodeMatches } from "./setup-code.js";
 
 export function hasUser(ctx: AppContext): boolean {
@@ -13,7 +21,7 @@ export function hasUser(ctx: AppContext): boolean {
 }
 
 /** First run (ADR-0005). Every route refuses once a user exists. */
-export function setupRoutes(ctx: AppContext) {
+export function setupRoutes(ctx: AuthContext) {
   return new Hono()
     .use(async (c, next) => {
       if (ctx.setup.code === null || hasUser(ctx)) return c.json(apiError("setup_closed"), 403);
@@ -39,8 +47,8 @@ export function setupRoutes(ctx: AppContext) {
     });
 }
 
-/** Login and logout. Logout is a separate route because it needs a session. */
-export function loginRoutes(ctx: AppContext) {
+/** Login. Logout is with the session routes, because it needs a session. */
+export function loginRoutes(ctx: AuthContext) {
   return new Hono().post("/", validJson(loginRequestSchema), async (c) => {
     const address = ctx.clientAddress(c);
     const wait = ctx.loginLimiter.retryAfter(address);
@@ -63,4 +71,30 @@ export function loginRoutes(ctx: AppContext) {
     ctx.logger.info("login: session started");
     return c.body(null, 204);
   });
+}
+
+/** Public: everything a browser needs before it has a session. */
+export function publicAuthRoutes(ctx: AuthContext) {
+  return new Hono()
+    .get("/access", (c) => c.json({ setupRequired: !hasUser(ctx) }))
+    .route("/setup", setupRoutes(ctx))
+    .route("/login", loginRoutes(ctx));
+}
+
+/** Routes for a signed-in owner. Mounted after requireSession, which sets c.var.session. */
+export function sessionRoutes(ctx: AppContext) {
+  return new Hono<SessionEnv>()
+    .get("/me", (c) => c.json({ username: c.var.session.username }))
+    .post("/logout", (c) => {
+      deleteSession(ctx, c.var.session.id);
+      clearSessionCookie(c);
+      ctx.logger.info("logout: session deleted");
+      return c.body(null, 204);
+    })
+    .delete("/sessions/others", (c) => {
+      const ended = deleteOtherSessions(ctx, c.var.session);
+      // The device is "web" in this slice (spec); the Audit entry for this comes in ticket 10.
+      ctx.logger.info("log out everywhere: other sessions deleted", { ended, device: "web" });
+      return c.json({ ended });
+    });
 }

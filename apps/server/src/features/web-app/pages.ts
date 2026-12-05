@@ -2,9 +2,8 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { hasUser } from "./access.js";
-import type { AppContext } from "./shared/context.js";
-import { currentSession } from "./sessions.js";
+import type { AppContext } from "../../shared/context.js";
+import { currentSession, hasUser } from "../auth/index.js";
 
 /**
  * Serves the built web app. Pages are gated here, before any HTML goes out: first run and

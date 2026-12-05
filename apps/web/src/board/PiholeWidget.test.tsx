@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { act } from "react";
-import { createRoot } from "react-dom/client";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PiholeWidget } from "./PiholeWidget";
 import type { Blocking, PiholeWidgetView } from "./view";
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
 
@@ -24,61 +19,53 @@ function view(blocking: Blocking): PiholeWidgetView {
   };
 }
 
-const mounted: (() => void)[] = [];
-afterEach(() => mounted.splice(0).forEach((unmount) => unmount()));
+afterEach(cleanup);
 
-function render(blocking: Blocking): HTMLElement {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  act(() => root.render(<PiholeWidget view={view(blocking)} now={NOW} onPause={() => {}} onResume={() => {}} />));
-  mounted.push(() => {
-    act(() => root.unmount());
-    host.remove();
-  });
-  return host;
+/** Renders one Widget and returns it, found by its role and name. */
+function widget(blocking: Blocking) {
+  const { container } = render(<PiholeWidget view={view(blocking)} now={NOW} onPause={() => {}} onResume={() => {}} />);
+  return within(within(container).getByRole("article", { name: "DNS" }));
 }
 
-/** Every control in the actions row, in order, with what decides its box: tag, class, label. */
-function actionsLayout(host: HTMLElement) {
-  const row = host.querySelector(".widget-actions")!;
-  return [...row.querySelectorAll("button, .resume-slot")].map((el) => ({
-    tag: el.tagName,
-    className: el.className,
-    text: el.textContent,
-  }));
-}
+/** Every button of the Widget in document order, reachable or not, by accessible name. */
+const buttonOrder = (w: ReturnType<typeof widget>) => w.getAllByRole("button", { hidden: true }).map((b) => b.textContent);
+
+/** True when the element can't be reached: inside an inert subtree. */
+const unreachable = (el: HTMLElement) => el.closest("[inert]") !== null;
 
 describe("the actions row when blocking is paused", () => {
-  it("keeps the Pause buttons exactly where they were: same controls, same order, Resume slot already there", () => {
-    const ok = render({ state: "enabled" });
-    const paused = render({ state: "paused", remainingSeconds: 412 });
+  it("keeps the Pause buttons exactly where they were: same buttons, same order, Resume's place already taken", () => {
+    const ok = widget({ state: "enabled" });
+    const okOrder = buttonOrder(ok);
+    cleanup();
+    const paused = widget({ state: "paused", remainingSeconds: 412 });
 
-    expect(actionsLayout(paused)).toEqual(actionsLayout(ok));
-
-    const row = ok.querySelector(".widget-actions")!;
-    expect(row.lastElementChild?.classList.contains("resume-slot")).toBe(true);
+    expect(okOrder).toEqual(["5 min", "15 min", "30 min", "Resume"]);
+    expect(buttonOrder(paused)).toEqual(okOrder);
+    expect(within(paused.getByRole("group", { name: "Pause blocking for" })).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "5 min",
+      "15 min",
+      "30 min",
+    ]);
   });
 
-  it("shows Resume only while paused, and the hidden slot can't be reached", () => {
-    const ok = render({ state: "enabled" });
-    const paused = render({ state: "paused", remainingSeconds: 412 });
+  it("offers Resume only while paused; otherwise it can't be reached", () => {
+    const ok = widget({ state: "enabled" });
+    expect(unreachable(ok.getByRole("button", { name: "Resume", hidden: true }))).toBe(true);
+    cleanup();
 
-    const hiddenSlot = ok.querySelector<HTMLElement>(".resume-slot")!;
-    expect(hiddenSlot.hasAttribute("inert")).toBe(true);
-    expect(hiddenSlot.dataset.visible).toBeUndefined();
-
-    const shownSlot = paused.querySelector<HTMLElement>(".resume-slot")!;
-    expect(shownSlot.hasAttribute("inert")).toBe(false);
-    expect(shownSlot.dataset.visible).toBe("true");
-    expect(shownSlot.querySelector("button")?.textContent).toBe("Resume");
+    const paused = widget({ state: "paused", remainingSeconds: 412 });
+    const resume = paused.getByRole("button", { name: "Resume" });
+    expect(unreachable(resume)).toBe(false);
+    expect(resume).toHaveProperty("disabled", false);
   });
 
-  it("hides the empty slot without giving up its box (visibility, never display: none)", () => {
-    const css = readFileSync(join(process.cwd(), "apps/web/src/styles.css"), "utf8");
-    const slotRules = css.match(/\.resume-slot[^{]*\{[^}]*\}/g) ?? [];
+  it("shows paused blocking first, with the time left in words, not by colour alone", () => {
+    const paused = widget({ state: "paused", remainingSeconds: 412 });
+    const terms = paused.getAllByRole("term").map((t) => t.textContent);
+    const definitions = paused.getAllByRole("definition").map((d) => d.textContent);
 
-    expect(slotRules.join("\n")).toMatch(/visibility:\s*hidden/);
-    expect(slotRules.join("\n")).not.toMatch(/display:\s*none/);
+    expect(terms[0]).toBe("Blocking");
+    expect(definitions[0]).toBe("paused · 6:52 left");
   });
 });

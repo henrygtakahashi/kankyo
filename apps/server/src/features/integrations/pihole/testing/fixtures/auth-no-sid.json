@@ -1,0 +1,14 @@
+{
+  "status": 401,
+  "contentType": "application/json; charset=utf-8",
+  "body": {
+    "session": {
+      "valid": false,
+      "totp": false,
+      "sid": null,
+      "validity": -1,
+      "message": "no SID provided"
+    },
+    "took": 0.000024080276489257812
+  }
+}

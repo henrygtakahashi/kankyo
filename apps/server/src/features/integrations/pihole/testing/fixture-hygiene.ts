@@ -15,6 +15,8 @@ export interface PiholeFixture {
 export const SID_PLACEHOLDER = "fixture-sid";
 export const CSRF_PLACEHOLDER = "fixture-csrf";
 const PLACEHOLDERS = new Set([SID_PLACEHOLDER, CSRF_PLACEHOLDER]);
+/** The content type Pi-hole's API answers with; anything else is checked by hand first. */
+const CONTENT_TYPES = new Set(["application/json; charset=utf-8"]);
 
 const DOMAIN = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
@@ -35,8 +37,10 @@ function strings(value: unknown, path: string, out: { path: string; value: strin
 export function fixtureProblems(fixture: PiholeFixture, secrets: readonly string[] = []): string[] {
   const found: { path: string; value: string }[] = [];
   strings(fixture.body, "body", found);
-  strings(fixture.contentType, "contentType", found);
   const problems: string[] = [];
+  // An empty body (a logout) may carry any type; a body is only ever JSON.
+  if (fixture.body !== null && !CONTENT_TYPES.has(fixture.contentType))
+    problems.push(`contentType: unexpected for a body (${fixture.contentType})`);
   for (const { path, value } of found) {
     if (PLACEHOLDERS.has(value)) continue;
     for (const secret of secrets) if (secret && value.includes(secret)) problems.push(`${path}: contains a secret`);

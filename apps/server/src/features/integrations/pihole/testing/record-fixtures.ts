@@ -7,10 +7,11 @@
  *        KANKYO_PIHOLE_PASSWORD=...
  *   2. npx tsx apps/server/src/features/integrations/pihole/testing/record-fixtures.ts
  *
- * Only read-only auth calls are made: a wrong password, a login, a logout, and a request with no
- * session. Nothing on the Pi-hole changes. The session it opens is closed at once. The password
- * is never printed or written: the SID and CSRF token are replaced with placeholders, and a
- * fixture is written only if fixtureProblems() finds no domain, address, token or the password.
+ * Only read-only auth calls are made: a login, a logout, a request with no session, and a wrong
+ * password (last, since Pi-hole refuses logins for a moment after a failed one). Nothing on the
+ * Pi-hole changes, and the session it opens is closed at once. The password is never printed or
+ * written: the SID and CSRF token are replaced with placeholders, and a fixture is written only
+ * if fixtureProblems() finds no domain, address, token or the password.
  */
 import { existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -51,9 +52,6 @@ function scrub(text: string, secrets: { sid?: string; csrf?: string }): unknown 
 
 const recorded: Record<string, PiholeFixture> = {};
 
-const wrong = await call("POST", "/api/auth", { body: { password: WRONG_PASSWORD } });
-recorded["auth-wrong-password"] = { status: wrong.status, contentType: wrong.contentType, body: scrub(wrong.text, {}) };
-
 const login = await call("POST", "/api/auth", { body: { password } });
 const session = (JSON.parse(login.text) as { session?: { sid?: string; csrf?: string } }).session ?? {};
 if (login.status !== 200 || !session.sid) {
@@ -67,6 +65,10 @@ recorded["auth-logout"] = { status: logout.status, contentType: logout.contentTy
 
 const noSid = await call("GET", "/api/auth");
 recorded["auth-no-sid"] = { status: noSid.status, contentType: noSid.contentType, body: scrub(noSid.text, {}) };
+
+// Last: Pi-hole refuses logins for a moment after a failed one, so the real login goes first.
+const wrong = await call("POST", "/api/auth", { body: { password: WRONG_PASSWORD } });
+recorded["auth-wrong-password"] = { status: wrong.status, contentType: wrong.contentType, body: scrub(wrong.text, {}) };
 
 const secrets = [password, session.sid, session.csrf].filter((s): s is string => Boolean(s));
 let clean = true;

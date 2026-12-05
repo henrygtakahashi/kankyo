@@ -18,7 +18,7 @@
 - [x] Rate limiting by client address. From the trusted proxy, the forwarded header is used. From any other source it's ignored, so spoofing it doesn't escape the limit (tested)
 - [x] Cross-origin state-changing requests are refused (tested)
 - [x] Strict CSP and security headers on every response
-- [ ] (manual, by the owner) Login works through Caddy at the private name from another device (`docs/deployment.md` prerequisites done by hand), and the trusted-proxy check: Caddy at a fixed address that is the only value of `KANKYO_TRUSTED_PROXIES`, and no other container on `proxy` reaching Kankyō directly
+- [ ] (manual, by the owner) Login works through Caddy at the private name from another device (`docs/deployment.md` prerequisites done by hand), and the trusted-proxy check: Caddy at a fixed address that is the only value of `KANKYO_TRUSTED_PROXIES`, and no other container on `proxy` reaching Kankyō directly. Completed in ticket 11 (Container image and deployment), or left for the owner there with a checklist
 
 ## Comments
 

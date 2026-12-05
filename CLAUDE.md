@@ -34,6 +34,7 @@ Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ticket
 - UI tickets: Impeccable for design and the Emil Kowalski skills for motion and interaction details; Tailwind v4 and shadcn/ui on Base UI per the ADRs, tokens from DESIGN.md. Ask me for visual decisions that are mine to make.
 - Commit before any visual variant exploration, and commit in small steps with clear messages.
 - Stay inside the ticket's scope and never contradict an ADR: if a decision needs to change, tell me and wait.
+- Run the server build (tsc -b) before lint; linting the web app needs the server's built types.
 - Before finishing: run the full tests, lint, typecheck and the production build; the CSP test must pass; mark the ticket done in `ticket-order.md`; merge into main locally.
 - The repository is local only: never add a remote and never push.
 - Final report: which criteria are done, what I must check by hand, and anything pending. Then stop and wait.

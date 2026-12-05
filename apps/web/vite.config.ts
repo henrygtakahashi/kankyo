@@ -10,5 +10,6 @@ export default defineConfig({
     conditions: ["source", ...defaultClientConditions],
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
+  // Never inline assets as data: URIs: the CSP allows fonts and images from 'self' only (ticket 04).
+  build: { outDir: "dist", emptyOutDir: true, sourcemap: true, assetsInlineLimit: 0 },
 });

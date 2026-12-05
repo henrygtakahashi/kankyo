@@ -6,6 +6,7 @@ import type { Database } from "./database.js";
 import type { Logger } from "./logger.js";
 import { pageRoutes } from "./pages.js";
 import type { LoginLimiter } from "./rate-limit.js";
+import { securityHeaders } from "./security-headers.js";
 import { clearSessionCookie, deleteOtherSessions, deleteSession, requireSession } from "./sessions.js";
 
 export interface AppContext {
@@ -58,7 +59,7 @@ export function buildApp(ctx: AppContext, webRoot: string) {
       return c.json({ ended });
     });
 
-  const app = new Hono().use(sameOriginOnly(ctx)).route("/api", api);
+  const app = new Hono().use(securityHeaders).use(sameOriginOnly(ctx)).route("/api", api);
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
   app.onError((error, c) => {
     ctx.logger.error("request failed", { method: c.req.method, path: c.req.path, error });

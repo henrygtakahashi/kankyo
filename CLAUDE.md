@@ -19,3 +19,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Ticket order
+
+Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ORDER.md`. Never start a ticket until every ticket before it is done and merged. Never reorder, skip, split or merge tickets without my explicit approval; if you think the order should change, say so and wait. Each ticket is one task: do not start the next one in the same task.

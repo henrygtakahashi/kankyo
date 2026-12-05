@@ -40,7 +40,10 @@ async function board(): Promise<BoardResponse> {
   return await res.json();
 }
 
-const valueOf = (widget: BoardWidget, key: string) => widget.dataPoints.find((d) => d.key === key)?.value;
+const valueOf = (widget: BoardWidget, key: string) => {
+  const found = widget.dataPoints.find((d) => d.key === key);
+  return found && "value" in found ? found.value : undefined;
+};
 const logins = () => pihole.requests.filter((r) => r.method === "POST" && r.path === "/api/auth").length;
 const sidsUsed = () => [...new Set(pihole.requests.filter((r) => r.method === "GET").map((r) => r.headers["x-ftl-sid"]))];
 
@@ -57,6 +60,7 @@ describe("the Default Widget", () => {
         placement: { x: 0, y: 0, w: 4, h: 2 },
         instance: { id: instance.id, name: "Basement Pi-hole", app: "pihole", actionsEnabled: false },
         status: "ok",
+        statusDetail: null,
         pollSeconds: 15,
         snapshotTakenAt: Math.floor(kankyo.clock.now() / 1000),
         dataPoints: [

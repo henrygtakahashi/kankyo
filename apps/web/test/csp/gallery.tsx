@@ -27,6 +27,9 @@ import { Switch } from "@/components/ui/switch";
 import { UiProviders } from "../../src/providers";
 import { LogOutEverywhere } from "../../src/features/auth";
 import { ThemeSwitch } from "../../src/components/theme-switch";
+import { PiholeWidget } from "../../src/features/board";
+
+const NOW = Date.UTC(2026, 11, 5, 12, 0, 0);
 
 if (new URLSearchParams(location.search).has("canary")) {
   const style = document.createElement("style");
@@ -90,6 +93,27 @@ function Gallery() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Last, so it doesn't push the dialog's trigger out of the test's viewport. */}
+      <PiholeWidget
+        now={NOW}
+        onRemove={() => undefined}
+        view={{
+          title: "DNS",
+          instanceName: "Basement Pi-hole",
+          instanceHref: "/instances/i1",
+          app: "Pi-hole",
+          status: "down",
+          statusDetail: "certificate_changed",
+          pollSeconds: 15,
+          takenAt: NOW - 240_000,
+          snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "paused", remainingSeconds: 120 } },
+          actionsEnabled: false,
+          placeholders: [
+            { entry: "data_point", key: "upstream_latency", position: 3 },
+            { entry: "action", key: "flush_cache", position: 2 },
+          ],
+        }}
+      />
     </main>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, attempt } from "../../lib/api";
 import { Board } from "./board";
 import { LiveBoard } from "./live-board";
-import { loadBoard } from "./board-api";
+import { loadBoard, removePlaceholder } from "./board-api";
 import { LogOutEverywhere } from "../auth";
 import { copy } from "../../lib/copy";
 import { PageFoot } from "../../components/page-foot";
@@ -28,16 +28,21 @@ export function BoardPage({ username, initial }: { username: string; initial: Bo
     document.title = `${copy.board.title} · ${copy.brand}`;
   }, []);
 
+  async function refresh() {
+    const next = await loadBoard();
+    if (next === "failed") return;
+    setResponse(next);
+    setOffset(next.now - Date.now());
+  }
+
   useEffect(() => {
-    const refresh = setInterval(() => {
-      void loadBoard().then((next) => {
-        if (next === "failed") return;
-        setResponse(next);
-        setOffset(next.now - Date.now());
-      });
-    }, REFRESH_MS);
-    return () => clearInterval(refresh);
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
   }, []);
+
+  async function remove(widgetId: string, entry: "data_point" | "action", position: number) {
+    if (await removePlaceholder(widgetId, entry, position)) await refresh();
+  }
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now() + offset), 1000);
@@ -54,7 +59,7 @@ export function BoardPage({ username, initial }: { username: string; initial: Bo
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
       <ShellBar username={username} current="board" onLogout={() => void logout()} />
-      {response ? <LiveBoard response={response} now={now} /> : <Board statuses={[]} asOf={now} widgets={[]} />}
+      {response ? <LiveBoard response={response} now={now} onRemove={(id, entry, position) => void remove(id, entry, position)} /> : <Board statuses={[]} asOf={now} widgets={[]} />}
       <PageFoot>
         <LogOutEverywhere endOthers={endOtherSessions} />
       </PageFoot>

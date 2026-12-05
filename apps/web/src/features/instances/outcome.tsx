@@ -79,19 +79,39 @@ export function Fingerprint({ value, className }: { value: string; className?: s
  */
 export function CertificateToTrust({
   fingerprint,
+  trusted,
   busy,
   onTrust,
 }: {
   fingerprint: string;
+  /** The pinned fingerprint, when the certificate changed: both are shown, one above the other. */
+  trusted?: string | null | undefined;
   busy: boolean;
   onTrust: () => void;
 }) {
   return (
     <div className="grid gap-3 rounded-sm border border-rule bg-ground p-3">
-      <div className="grid gap-1">
-        <p className="text-label text-muted">{copy.instances.fingerprintLabel}</p>
-        <Fingerprint value={fingerprint} className="text-ink" />
-      </div>
+      {trusted ? (
+        <dl role="group" aria-label={copy.instances.certificates} className="grid gap-2">
+          <div className="grid gap-1">
+            <dt className="text-label text-muted">{copy.instances.certificateTrusted}</dt>
+            <dd>
+              <Fingerprint value={trusted} className="text-muted" />
+            </dd>
+          </div>
+          <div className="grid gap-1">
+            <dt className="text-label text-muted">{copy.instances.certificatePresented}</dt>
+            <dd>
+              <Fingerprint value={fingerprint} className="text-ink" />
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <div className="grid gap-1">
+          <p className="text-label text-muted">{copy.instances.fingerprintLabel}</p>
+          <Fingerprint value={fingerprint} className="text-ink" />
+        </div>
+      )}
       <Button
         type="button"
         variant="quiet"

@@ -87,6 +87,10 @@ export const copy = {
     testedAt: "at",
     passwordSavedOn: "Password saved on",
     certificatePinned: "Trusted certificate",
+    /** Side by side when the pinned certificate changed. */
+    certificates: "Certificates",
+    certificateTrusted: "Trusted",
+    certificatePresented: "Presented now",
     connection: "Connection",
     replaceTitle: "Replace the app password",
     replaceHint: "Kankyō tests the new one before it replaces the saved one.",

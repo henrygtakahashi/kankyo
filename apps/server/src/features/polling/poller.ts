@@ -1,4 +1,4 @@
-import { integrationFor, type Status } from "@kankyo/core";
+import type { Status, StatusDetail } from "@kankyo/core";
 import { unixSeconds } from "../../shared/clock.js";
 import { IntegrationSessions } from "../integrations/index.js";
 import { credentialFor, findInstance, listInstances, type InstancesContext } from "../instances/index.js";
@@ -13,7 +13,7 @@ import { saveSnapshot } from "./snapshots.js";
 export class Poller {
   readonly #ctx: InstancesContext;
   readonly #sessions = new IntegrationSessions();
-  readonly #status = new Map<string, Status>();
+  readonly #status = new Map<string, { status: Status; detail: StatusDetail | null }>();
   readonly #timers = new Map<string, () => void>();
   readonly #inFlight = new Set<Promise<void>>();
   #stopped = false;
@@ -40,8 +40,9 @@ export class Poller {
     this.#inFlight.add(run);
   }
 
-  statusOf(instanceId: string): Status {
-    return this.#status.get(instanceId) ?? "unknown";
+  /** The Instance's Status, and why when there is more to say; unknown until its first poll. */
+  statusOf(instanceId: string): { status: Status; detail: StatusDetail | null } {
+    return this.#status.get(instanceId) ?? { status: "unknown", detail: null };
   }
 
   /** Stops polling an Instance that was deleted, and logs out of it in the background. */
@@ -82,11 +83,13 @@ export class Poller {
     if (this.#stopped || !findInstance(ctx, instanceId)) return;
     if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: unixSeconds(ctx.clock) });
     const before = this.statusOf(instanceId);
-    this.#status.set(instanceId, result.status);
-    if (before !== result.status) ctx.logger.info("poll: status changed", { instanceId, status: result.status });
+    const detail = result.status === "down" ? (result.detail ?? null) : null;
+    this.#status.set(instanceId, { status: result.status, detail });
+    if (before.status !== result.status || before.detail !== detail)
+      ctx.logger.info("poll: status changed", { instanceId, status: result.status, ...(detail ? { detail } : {}) });
     this.#timers.set(
       instanceId,
-      ctx.clock.after(integrationFor(instance.app).pollSeconds * 1000, () => this.pollNow(instanceId)),
+      ctx.clock.after(ctx.integrationFor(instance.app).pollSeconds * 1000, () => this.pollNow(instanceId)),
     );
   }
 }

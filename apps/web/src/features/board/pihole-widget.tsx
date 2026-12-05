@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { StatusGlyph, type GlyphShape } from "../../components/status-glyph";
 import { formatAge, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
-import type { Blocking, PiholeWidgetView, Status } from "./view";
+import type { Blocking, PiholeWidgetView, Placeholder, Status } from "./view";
 
 const STATUS_TEXT: Record<Status, string> = {
   ok: "ok",
@@ -82,7 +82,13 @@ function PercentScale({ value }: { value: number }) {
  * The age line: a ruler spanning one poll interval, filled by how old the Snapshot is. Fresh data
  * sweeps it every interval; data older than the interval overruns it and says so in words.
  */
-export function AgeLine({ view, now }: { view: Pick<PiholeWidgetView, "status" | "takenAt" | "pollSeconds">; now: number }) {
+export function AgeLine({
+  view,
+  now,
+}: {
+  view: Pick<PiholeWidgetView, "status" | "statusDetail" | "takenAt" | "pollSeconds" | "instanceName" | "instanceHref">;
+  now: number;
+}) {
   if (view.takenAt === undefined) {
     return (
       <div className="grid gap-2" data-stale="false">
@@ -93,9 +99,11 @@ export function AgeLine({ view, now }: { view: Pick<PiholeWidgetView, "status" |
   const ageSeconds = (now - view.takenAt) / 1000;
   const stale = view.status !== "ok";
   const fill = stale ? 1 : Math.min(1, ageSeconds / view.pollSeconds);
-  const label =
+  const label: React.ReactNode =
     view.status === "down"
-      ? `down · last data ${formatAge(ageSeconds)}`
+      ? view.statusDetail === "certificate_changed"
+        ? <>down · <CertificateChanged view={view} /> · last data {formatAge(ageSeconds)}</>
+        : `down · last data ${formatAge(ageSeconds)}`
       : view.status === "auth_error"
         ? `invalid password · last data ${formatAge(ageSeconds)}`
         : view.status === "unknown"
@@ -117,12 +125,30 @@ export function AgeLine({ view, now }: { view: Pick<PiholeWidgetView, "status" |
         />
       </span>
       <p className="flex justify-between gap-3 text-muted">
-        <span className="mono group-data-[stale=true]/age:text-danger">{label}</span>
-        <time className="mono" dateTime={new Date(view.takenAt).toISOString()}>
+        <span className="mono min-w-0 group-data-[stale=true]/age:text-danger">{label}</span>
+        <time className="mono flex-none" dateTime={new Date(view.takenAt).toISOString()}>
           {formatClock(view.takenAt)}
         </time>
       </p>
     </div>
+  );
+}
+
+/**
+ * "certificate changed" in the age line, as the link to the Instance's page, where the trusted and
+ * the presented fingerprints are compared. It only goes there; trusting stays the owner's press.
+ * Its hit area reaches 24 px tall without making the line any taller.
+ */
+function CertificateChanged({ view }: { view: Pick<PiholeWidgetView, "instanceName" | "instanceHref"> }) {
+  if (!view.instanceHref) return <>certificate changed</>;
+  return (
+    <a
+      href={`${view.instanceHref}?review=certificate`}
+      aria-label={`Review certificate for ${view.instanceName}`}
+      className="relative rounded-sm whitespace-nowrap text-inherit underline decoration-1 underline-offset-[0.2em] after:absolute after:-inset-x-0.5 after:-inset-y-1.5 hover:text-ink"
+    >
+      certificate changed
+    </a>
   );
 }
 
@@ -131,9 +157,12 @@ export function PiholeWidget({
   now,
   onPause,
   onResume,
+  onRemove,
 }: {
   view: PiholeWidgetView;
   now: number;
+  /** Removes a placeholder entry; without it, placeholders show no Remove. */
+  onRemove?: (placeholder: Placeholder) => void;
   /** Without both handlers the Widget shows no Actions (the Board gets them in ticket 10). */
   onPause?: (minutes: 5 | 15 | 30) => void;
   onResume?: () => void;
@@ -175,6 +204,14 @@ export function PiholeWidget({
           {snap ? <PercentScale value={snap.percentBlocked} /> : null}
         </Reading>
       </Readings>
+
+      {view.placeholders?.length ? (
+        <div className="grid gap-2">
+          {view.placeholders.map((p) => (
+            <PlaceholderEntry key={`${p.entry}-${p.position}`} placeholder={p} onRemove={onRemove} />
+          ))}
+        </div>
+      ) : null}
 
       <AgeLine view={view} now={now} />
 
@@ -257,5 +294,35 @@ export function ReadingValue({ unit, children }: { unit?: string; children: Reac
       {children}
       {unit ? <span className="ml-[0.1em] text-[0.6em] tracking-normal text-muted">{unit}</span> : null}
     </span>
+  );
+}
+
+/**
+ * A Widget entry whose key Kankyō no longer declares (ADR-0011): a dashed box with the stored key,
+ * "no longer available" and Remove. An Action placeholder is never a button: only Remove presses.
+ */
+function PlaceholderEntry({ placeholder, onRemove }: { placeholder: Placeholder; onRemove?: (placeholder: Placeholder) => void }) {
+  return (
+    <div
+      role="group"
+      aria-label={placeholder.key}
+      className="grid gap-1 rounded-sm border border-dashed border-faint px-3 py-2"
+      data-placeholder={placeholder.entry}
+    >
+      <span className="mono break-all text-ink">{placeholder.key}</span>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-label text-muted">no longer available</span>
+        {onRemove ? (
+          <button
+            type="button"
+            aria-label={`Remove ${placeholder.key}`}
+            className="-my-1 inline-flex min-h-6 min-w-6 items-center rounded-sm px-1 text-label font-medium text-ink underline decoration-1 underline-offset-[0.2em] hover:text-danger"
+            onClick={() => onRemove(placeholder)}
+          >
+            Remove
+          </button>
+        ) : null}
+      </span>
+    </div>
   );
 }

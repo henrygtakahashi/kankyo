@@ -1,0 +1,68 @@
+/**
+ * The Pi-hole Widget in each state, each on its own Board row so no neighbour stretches it, for
+ * the layout check (widget-layout.test.ts). Built and served like the CSP gallery.
+ */
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/martian-mono";
+import "../../src/index.css";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { Board, PiholeWidget, type PiholeWidgetView } from "../../src/features/board";
+import { UiProviders } from "../../src/providers";
+
+const NOW = Date.UTC(2026, 11, 5, 12, 0, 0);
+const FOUR_MIN_AGO = NOW - 240_000;
+
+const base: PiholeWidgetView = {
+  title: "DNS",
+  instanceName: "Basement Pi-hole",
+  instanceHref: "/instances/i1",
+  app: "Pi-hole",
+  status: "ok",
+  statusDetail: null,
+  pollSeconds: 15,
+  takenAt: NOW - 12_000,
+  snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "enabled" } },
+  actionsEnabled: false,
+  placeholders: [],
+};
+
+const states: [string, Partial<PiholeWidgetView>][] = [
+  ["ok", {}],
+  ["down", { status: "down", takenAt: FOUR_MIN_AGO }],
+  ["invalid password", { status: "auth_error", takenAt: FOUR_MIN_AGO }],
+  ["checking", { status: "unknown", takenAt: FOUR_MIN_AGO }],
+  ["certificate changed", { status: "down", statusDetail: "certificate_changed", takenAt: FOUR_MIN_AGO }],
+  [
+    "placeholders",
+    {
+      placeholders: [
+        { entry: "data_point", key: "upstream_latency", position: 3 },
+        { entry: "action", key: "flush_cache", position: 2 },
+      ],
+    },
+  ],
+];
+
+function States() {
+  return (
+    <Board
+      statuses={states.map(([, v]) => v.status ?? "ok")}
+      asOf={NOW}
+      widgets={states.map(([title, v], i) => ({
+        key: title,
+        placement: { x: 0, y: i * 2, w: 4, h: 2 },
+        node: <PiholeWidget view={{ ...base, ...v, title }} now={NOW} onRemove={() => undefined} />,
+      }))}
+    />
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <UiProviders>
+      <States />
+    </UiProviders>
+  </StrictMode>,
+);
+void document.fonts.ready.then(() => document.body.setAttribute("data-ready", ""));

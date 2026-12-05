@@ -5,6 +5,7 @@
 - Secrets never in git, never in logs, never sent back to the browser.
 - Initial context: `docs/INITIAL_CONTEXT.md`
 - UI work: read PRODUCT.md before touching any component.
+- Styling: Tailwind v4 + shadcn/ui; tokens live in DESIGN.md.
 
 ## Agent skills
 

@@ -20,8 +20,7 @@ export function SampleWidget({ view, now }: { view: SampleWidgetView; now: numbe
   const stale = view.status !== "ok";
   const id = `sample-${view.title}`;
   return (
-    <Card asChild>
-    <article className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={id}>
+    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={id}>
       <header className="flex items-start justify-between gap-3">
         <div>
           <h2 id={id} className="text-body leading-[1.3] font-[650]">
@@ -76,7 +75,6 @@ export function SampleWidget({ view, now }: { view: SampleWidgetView; now: numbe
       ) : null}
 
       <AgeLine view={view} now={now} />
-    </article>
     </Card>
   );
 }

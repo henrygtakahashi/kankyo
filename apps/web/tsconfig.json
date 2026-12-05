@@ -27,6 +27,7 @@
   },
   "include": [
     "src",
-    "preview"
+    "preview",
+    "test"
   ]
 }

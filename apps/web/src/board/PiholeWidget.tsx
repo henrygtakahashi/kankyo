@@ -155,8 +155,7 @@ export function PiholeWidget({
   const paused = snap?.blocking.state === "paused" || snap?.blocking.state === "disabled";
 
   return (
-    <Card asChild>
-    <article className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={`${view.title}-title`}>
+    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={`${view.title}-title`}>
       <header className="flex items-start justify-between gap-3">
         <div>
           <h2 id={`${view.title}-title`} className="text-body leading-[1.3] font-[650]">
@@ -235,7 +234,6 @@ export function PiholeWidget({
           ) : null}
         </div>
       ) : null}
-    </article>
     </Card>
   );
 }

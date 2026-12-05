@@ -9,6 +9,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Board, ShellBar } from "../src/board/Board";
 import { PiholeWidget } from "../src/board/PiholeWidget";
+import { UiProviders } from "../src/providers";
 import type { Blocking, PiholeWidgetView, Status } from "../src/board/view";
 import { SampleWidget, type SampleWidgetView } from "./SampleWidget";
 
@@ -239,6 +240,8 @@ function Segmented<T extends string>({
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Preview />
+    <UiProviders>
+      <Preview />
+    </UiProviders>
   </StrictMode>,
 );

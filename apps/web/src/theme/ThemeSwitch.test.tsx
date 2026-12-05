@@ -58,7 +58,7 @@ describe("the theme switch", () => {
 
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "System" }));
-    // Hold the arrow the way a person does: Radix moves focus on the next tick, then checks.
+    // Hold the arrow the way a person does: the radio group moves focus on the next tick, then checks.
     await user.keyboard("{ArrowRight>}");
     await waitFor(() => expect(checked("Light")).toBe(true));
     await user.keyboard("{/ArrowRight}");

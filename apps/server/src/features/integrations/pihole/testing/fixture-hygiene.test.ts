@@ -8,7 +8,15 @@ const fixtures = readdirSync(dir).filter((name) => name.endsWith(".json"));
 describe("the recorded Pi-hole fixtures", () => {
   it("are all there", () => {
     expect(fixtures).toEqual(
-      expect.arrayContaining(["auth-ok.json", "auth-logout.json", "auth-no-sid.json", "auth-wrong-password.json"]),
+      expect.arrayContaining([
+        "auth-ok.json",
+        "auth-logout.json",
+        "auth-no-sid.json",
+        "auth-wrong-password.json",
+        "dns-blocking.json",
+        "stats-summary.json",
+        "expired-sid.json",
+      ]),
     );
   });
 
@@ -31,6 +39,13 @@ describe("the fixture check", () => {
     ["a SID", "z9Xc1fQe0LmN4pRsTuVwY2Ab"],
   ])("catches %s", (_kind, message) => {
     expect(fixtureProblems(withMessage(message))).not.toEqual([]);
+  });
+
+  it("lets a long snake_case key through, but not a key that is a domain or a token", () => {
+    const keyed = (key: string): PiholeFixture => ({ ...withMessage("ok"), body: { gravity: { [key]: 1 } } });
+    expect(fixtureProblems(keyed("domains_being_blocked"))).toEqual([]);
+    expect(fixtureProblems(keyed("ads.example.com"))).not.toEqual([]);
+    expect(fixtureProblems(keyed("z9Xc1fQe0LmN4pRsTuVwY2Ab"))).not.toEqual([]);
   });
 
   it("catches the password it is given", () => {

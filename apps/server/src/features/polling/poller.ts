@@ -40,14 +40,16 @@ export class Poller {
 
   /**
    * Runs an Action through the Instance's session (the one its polls use), then re-polls it at
-   * once so the Board shows the result without waiting for the interval (spec). Resolves after
-   * the re-poll.
+   * once so the Board shows the result without waiting for the interval (spec). After an Action
+   * that worked it resolves once the re-poll is done; after a failure it answers at once and the
+   * re-poll runs on its own, so an unreachable Instance doesn't keep the owner waiting twice.
    */
   async act(instance: InstanceView, action: string, params: Record<string, unknown>): Promise<ActionOutcome> {
     const outcome = this.#sessions.run(instance.id, this.#target(instance), action, params);
     this.#track(outcome.then(() => undefined));
     const result = await outcome;
-    await this.pollNow(instance.id);
+    const repoll = this.pollNow(instance.id);
+    if (result.result === "ok") await repoll;
     return result;
   }
 

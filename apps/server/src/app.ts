@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
-import { hasUser, loginRoutes, setupRoutes } from "./access.js";
+import { createMiddleware } from "hono/factory";
+import { apiError, hasUser, loginRoutes, setupRoutes } from "./access.js";
 import type { Clock } from "./clock.js";
 import type { Database } from "./database.js";
 import type { Logger } from "./logger.js";
@@ -16,7 +17,25 @@ export interface AppContext {
   /** The address a request comes from, trusting forwarded headers only from the proxy. */
   clientAddress: (c: Context) => string;
   loginLimiter: LoginLimiter;
+  /** The one origin browsers use; state-changing requests from anywhere else are refused. */
+  origin: string;
 }
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * CSRF: a state-changing request must carry the configured origin in its Origin header, which
+ * browsers set and pages can't forge. A missing one is refused too. CORS stays closed: no
+ * response ever grants another origin access.
+ */
+const sameOriginOnly = (ctx: AppContext) =>
+  createMiddleware(async (c, next) => {
+    if (!SAFE_METHODS.has(c.req.method) && c.req.header("origin") !== ctx.origin) {
+      ctx.logger.warn("request refused: not from the configured origin", { method: c.req.method, path: c.req.path });
+      return c.json(apiError("cross_origin"), 403);
+    }
+    await next();
+  });
 
 export function buildApp(ctx: AppContext, webRoot: string) {
   const api = new Hono()
@@ -39,7 +58,7 @@ export function buildApp(ctx: AppContext, webRoot: string) {
       return c.json({ ended });
     });
 
-  const app = new Hono().route("/api", api);
+  const app = new Hono().use(sameOriginOnly(ctx)).route("/api", api);
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
   app.onError((error, c) => {
     ctx.logger.error("request failed", { method: c.req.method, path: c.req.path, error });

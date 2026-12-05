@@ -65,6 +65,8 @@ export interface BrowserOptions {
   address?: string;
   /** Headers added to every request, such as a forwarded header set by a proxy. */
   headers?: Record<string, string>;
+  /** Like a browser, send ORIGIN on state-changing requests unless one is given. Default true. */
+  sendOrigin?: boolean;
 }
 
 export interface KankyoOptions {
@@ -101,14 +103,14 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
   };
   let kankyo = boot();
 
-  const browser = ({ address = "127.0.0.1", headers = {} }: BrowserOptions = {}) => {
+  const browser = ({ address = "127.0.0.1", headers = {}, sendOrigin = true }: BrowserOptions = {}) => {
     const jar = new CookieJar();
     const fetchThroughJar = async (input: string | URL | Request, init?: RequestInit) => {
       const req = new Request(input, init);
       const cookie = jar.header();
       if (cookie) req.headers.set("cookie", cookie);
       for (const [name, value] of Object.entries(headers)) if (!req.headers.has(name)) req.headers.set(name, value);
-      if (!req.headers.has("origin") && req.method !== "GET" && req.method !== "HEAD") {
+      if (sendOrigin && !req.headers.has("origin") && req.method !== "GET" && req.method !== "HEAD") {
         req.headers.set("origin", ORIGIN);
       }
       // What @hono/node-server hands the app: the incoming socket, here with a chosen peer address.

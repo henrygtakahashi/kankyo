@@ -31,4 +31,5 @@ export type AccessError =
   | "setup_closed"
   | "invalid_credentials"
   | "rate_limited"
+  | "cross_origin"
   | "unauthenticated";

@@ -36,6 +36,7 @@ export function createKankyo(deps: KankyoDeps) {
     setup: { code: null },
     clientAddress: clientAddressResolver(deps.trustedProxies),
     loginLimiter: new LoginLimiter(clock),
+    origin: deps.origin,
   };
   const firstRun = !hasUser(ctx);
   logger.info("boot: database ready", { schemaVersion: schemaVersion(db), firstRun });

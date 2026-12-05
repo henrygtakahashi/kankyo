@@ -53,6 +53,13 @@ export const copy = {
     emptyBody: "Widgets appear here once an Instance is added.",
   },
 
+  sessions: {
+    logOutEverywhere: "Log out everywhere",
+    ended: (n: number) =>
+      n === 0 ? "No other sessions." : n === 1 ? "Logged out 1 other session." : `Logged out ${n} other sessions.`,
+    failed: "Couldn’t log out the other sessions. Try again.",
+  },
+
   errors: {
     invalid_setup_code: "That code doesn’t match. Use the code from Kankyō’s most recent start.",
     setup_closed: "Setup is already done. Sign in instead.",

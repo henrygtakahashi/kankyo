@@ -2,6 +2,7 @@ import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { api, attempt } from "../api";
 import { Board, ShellBar } from "../board/Board";
+import { LogOutEverywhere } from "../board/LogOutEverywhere";
 import { copy } from "../copy";
 import { PageFoot } from "../ui";
 
@@ -20,11 +21,20 @@ export function BoardPage() {
     void navigate({ to: "/login", replace: true });
   }
 
+  async function endOtherSessions() {
+    const res = await attempt(() => api.sessions.others.$delete());
+    if (res === "unreachable" || !res.ok) return "failed" as const;
+    const { ended } = await res.json();
+    return ended;
+  }
+
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
       <ShellBar username={username} onLogout={logout} />
       <Board statuses={[]} asOf={asOf} widgets={[]} />
-      <PageFoot />
+      <PageFoot>
+        <LogOutEverywhere endOthers={endOtherSessions} />
+      </PageFoot>
     </div>
   );
 }

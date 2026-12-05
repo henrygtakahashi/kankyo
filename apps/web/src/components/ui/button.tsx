@@ -23,6 +23,9 @@ const buttonVariants = cva(
         /** A secondary control in a bar, such as Log out. */
         quiet:
           "min-h-8 border-rule bg-transparent px-3 text-label font-medium text-ink hover:not-disabled:border-faint hover:not-disabled:bg-brass-wash",
+        /** What can't be undone, such as deleting an Instance: outlined in the danger tone. */
+        danger:
+          "min-h-8 border-danger bg-transparent px-3 text-label font-medium text-danger hover:not-disabled:bg-danger-wash",
         /** Underlined text that acts, such as "Use a different code". */
         link: "min-h-8 justify-self-start bg-transparent p-0 text-label font-medium text-muted underline decoration-1 underline-offset-[0.2em] hover:text-ink",
         /** An Action on a Widget, in mono. Unavailable: dashed. */

@@ -89,6 +89,12 @@ describe("every UI component under the real CSP", () => {
     await firefox.clickNamed("textbox", "Name");
     await firefox.press(KEY.TAB, KEY.SPACE);
 
+    // The alert dialog, opened and closed like a person would, last: while open it makes the page inert.
+    await firefox.clickNamed("button", "Delete Instance");
+    await firefox.waitFor("document.querySelector('[role=alertdialog]') !== null");
+    await firefox.clickNamed("button", "Cancel");
+    await firefox.waitFor("document.querySelector('[role=alertdialog]') === null");
+
     expect(await firefox.violations()).toEqual([]);
   });
 });

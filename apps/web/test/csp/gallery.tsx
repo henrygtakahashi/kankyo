@@ -9,6 +9,15 @@ import "../../src/index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Alert } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,6 +49,7 @@ function Gallery() {
         <Button variant="resume" disabled>
           Resume disabled
         </Button>
+        <Button variant="danger">Danger</Button>
       </section>
       <section aria-label="Fields" className="grid max-w-sm gap-2">
         <Label htmlFor="g-name">Name</Label>
@@ -59,6 +69,18 @@ function Gallery() {
       </Card>
       <ThemeSwitch />
       <LogOutEverywhere endOthers={() => Promise.resolve(2)} />
+      {/* Opened and closed by the test, so it runs with its scroll lock and focus trap active. */}
+      <AlertDialog>
+        <AlertDialogTrigger render={<Button variant="danger" />}>Delete Instance</AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete Pi-hole?</AlertDialogTitle>
+          <AlertDialogDescription>Its saved app password is deleted with it.</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="quiet" />}>Cancel</AlertDialogClose>
+            <Button variant="danger">Delete Instance</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

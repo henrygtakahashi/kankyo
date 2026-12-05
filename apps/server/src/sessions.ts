@@ -2,10 +2,10 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import { apiError } from "./access.js";
+import { apiError } from "./shared/http/api-error.js";
 import type { AppContext } from "./shared/context.js";
-import { unixSeconds } from "./clock.js";
-import { ulid } from "./ids.js";
+import { unixSeconds } from "./shared/clock.js";
+import { ulid } from "./shared/ids.js";
 
 /** Web sessions (ADR-0006): a random token in an HttpOnly cookie, only its hash in SQLite. */
 

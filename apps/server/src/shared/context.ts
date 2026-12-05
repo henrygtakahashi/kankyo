@@ -1,7 +1,7 @@
 import type { Context } from "hono";
-import type { Clock } from "../clock.js";
-import type { Database } from "../database.js";
-import type { Logger } from "../logger.js";
+import type { Clock } from "./clock.js";
+import type { Database } from "./database.js";
+import type { Logger } from "./logger.js";
 import type { LoginLimiter } from "../rate-limit.js";
 
 /**

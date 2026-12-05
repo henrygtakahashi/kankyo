@@ -1,21 +1,12 @@
-import { zValidator } from "@hono/zod-validator";
-import { loginRequestSchema, setupCodeSchema, setupRequestSchema, type AccessError } from "@kankyo/core";
+import { loginRequestSchema, setupCodeSchema, setupRequestSchema } from "@kankyo/core";
 import { Hono } from "hono";
-import type { ZodType } from "zod";
 import type { AppContext } from "./shared/context.js";
-import { unixSeconds } from "./clock.js";
-import { ulid } from "./ids.js";
+import { unixSeconds } from "./shared/clock.js";
+import { ulid } from "./shared/ids.js";
+import { apiError, validJson } from "./shared/http/api-error.js";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./passwords.js";
 import { createSession, setSessionCookie } from "./sessions.js";
 import { setupCodeMatches } from "./setup-code.js";
-
-export const apiError = (code: AccessError) => ({ error: code });
-
-/** Validates a JSON body; a failure is a bare 400 that never echoes what was sent. */
-export const validJson = <S extends ZodType>(schema: S) =>
-  zValidator("json", schema, (result, c) => {
-    if (!result.success) return c.json(apiError("invalid_request"), 400);
-  });
 
 export function hasUser(ctx: AppContext): boolean {
   return ctx.db.prepare("SELECT 1 FROM users LIMIT 1").get() !== undefined;

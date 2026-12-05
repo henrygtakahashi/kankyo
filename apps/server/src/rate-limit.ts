@@ -1,4 +1,4 @@
-import type { Clock } from "./clock.js";
+import type { Clock } from "./shared/clock.js";
 
 /**
  * Failed logins per client address, in memory (spec: login rate limiting). After LIMIT failures

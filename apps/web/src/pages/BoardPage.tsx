@@ -24,8 +24,8 @@ export function BoardPage() {
   async function endOtherSessions() {
     const res = await attempt(() => api.sessions.others.$delete());
     if (res === "unreachable" || !res.ok) return "failed" as const;
-    const { ended } = await res.json();
-    return ended;
+    const { ended } = (await res.json()) as unknown as { ended: unknown };
+    return typeof ended === "number" ? ended : ("failed" as const);
   }
 
   return (

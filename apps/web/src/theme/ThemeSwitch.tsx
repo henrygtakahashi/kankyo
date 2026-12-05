@@ -1,17 +1,17 @@
 import { useEffect, useId, useState } from "react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { copy } from "../copy";
 import { applyTheme, parseTheme, readTheme, storeTheme, THEME_KEY, type ThemeChoice } from "./theme";
 
 const CHOICES: ThemeChoice[] = ["system", "light", "dark"];
 
 /**
- * System, Light or Dark for this device. Native radios, so Tab reaches the current choice and
- * the arrow keys change it; screen readers announce "Theme" and the checked option.
+ * System, Light or Dark for this device, as a radio group: Tab reaches the current choice and the
+ * arrow keys change it; screen readers announce "Theme" and the checked option.
  */
 export function ThemeSwitch() {
   const [choice, setChoice] = useState<ThemeChoice>(readTheme);
   const labelId = useId();
-  const name = useId();
 
   // Another tab on this device changed it: follow.
   useEffect(() => {
@@ -32,24 +32,15 @@ export function ThemeSwitch() {
   }
 
   return (
-    <div className="theme-switch">
-      <span id={labelId} className="theme-switch-label">
-        {copy.theme.label}
-      </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="segmented">
+    <div className="flex items-center gap-3 text-label">
+      <span id={labelId}>{copy.theme.label}</span>
+      <RadioGroup aria-labelledby={labelId} value={choice} onValueChange={(value) => choose(parseTheme(value))}>
         {CHOICES.map((option) => (
-          <label key={option} className="segment">
-            <input
-              type="radio"
-              name={name}
-              value={option}
-              checked={choice === option}
-              onChange={() => choose(option)}
-            />
-            <span>{copy.theme[option]}</span>
-          </label>
+          <RadioGroupItem key={option} value={option}>
+            {copy.theme[option]}
+          </RadioGroupItem>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
 }

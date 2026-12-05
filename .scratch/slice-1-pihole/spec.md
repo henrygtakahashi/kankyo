@@ -96,7 +96,7 @@ Saving the Instance places a Default Widget on the Board. It shows total queries
 
 ## Implementation Decisions
 
-Vocabulary follows `GLOSSARY.md`; the decisions in `docs/adr/` 0001–0013 apply throughout. Deployment prerequisites are in `docs/deployment.md`.
+Vocabulary follows `GLOSSARY.md`; the decisions in `docs/adr/` 0001–0014 apply throughout. Deployment prerequisites are in `docs/deployment.md`.
 
 ### Modules
 

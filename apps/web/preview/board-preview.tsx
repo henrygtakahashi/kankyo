@@ -4,8 +4,7 @@
  */
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/martian-mono";
-import "../src/styles.css";
-import "./preview.css";
+import "../src/index.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Board, ShellBar } from "../src/board/Board";
@@ -161,7 +160,11 @@ function Preview() {
 
   return (
     <>
-      <div className="preview-bar" role="region" aria-label="Preview controls">
+      <div
+        className="flex flex-wrap items-center gap-x-5 gap-y-2 bg-ink px-6 py-2 font-sans text-[0.75rem] leading-[1.4] font-medium text-ground"
+        role="region"
+        aria-label="Preview controls"
+      >
         <strong>Design preview · synthetic data</strong>
         <Segmented label="Theme" value={theme} options={["system", "light", "dark"]} onChange={setTheme} />
         <Segmented
@@ -171,8 +174,8 @@ function Preview() {
           labels={Object.fromEntries(SCENARIOS.map((s) => [s.id, s.label]))}
           onChange={pick}
         />
-        <label className="preview-check">
-          <input type="checkbox" checked={actionsEnabled} onChange={(e) => setActionsEnabled(e.target.checked)} /> Actions on
+        <label className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-[0.45rem] py-[0.15rem]">
+          <input type="checkbox" className="m-[3px_3px_3px_4px]" checked={actionsEnabled} onChange={(e) => setActionsEnabled(e.target.checked)} /> Actions on
         </label>
       </div>
       <ShellBar username="owner" onLogout={() => undefined} />
@@ -219,11 +222,14 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset className="preview-seg">
-      <legend>{label}</legend>
+    <fieldset className="m-0 flex items-center gap-1 border-0 p-0">
+      <legend className="float-left mr-[0.4rem] px-[2px] opacity-70">{label}</legend>
       {options.map((o) => (
-        <label key={o}>
-          <input type="radio" name={label} checked={value === o} onChange={() => onChange(o)} />
+        <label
+          key={o}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-[0.45rem] py-[0.15rem] has-checked:bg-preview-chosen has-focus-visible:outline-2 has-focus-visible:outline-brass"
+        >
+          <input type="radio" name={label} checked={value === o} onChange={() => onChange(o)} className="absolute opacity-0" />
           {labels?.[o] ?? o}
         </label>
       ))}

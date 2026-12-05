@@ -21,7 +21,7 @@ export function BoardPage() {
   }
 
   return (
-    <div className="app-page">
+    <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
       <ShellBar username={username} onLogout={logout} />
       <Board statuses={[]} asOf={asOf} widgets={[]} />
       <PageFoot />

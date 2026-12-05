@@ -9,8 +9,8 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 00 | Design context (`00-set-up-design-context-with-impeccable.md`) | done |
 | 01 | First run and login (`01-scaffold-first-run-and-login.md`) | done, merged |
 | 02 | Theme switch (`02-theme-switch.md`) | done, merged |
-| 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | not started, NEXT |
-| 04 | Session hardening (`04-session-hardening.md`) | not started |
+| 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | done, merged |
+| 04 | Session hardening (`04-session-hardening.md`) | not started, NEXT |
 | 05 | Add a Pi-hole Instance with the connection test (`05-add-a-pi-hole-instance-with-connection-test.md`) | not started |
 | 06 | Default Widget with live Data points (`06-default-widget-with-live-data-points.md`) | not started |
 | 07 | Failure states and stale Capabilities (`07-failure-states-and-stale-capabilities.md`) | not started |

@@ -13,11 +13,15 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] First run, login, the empty Board, the Board Widgets, the page foot and the theme control are styled with Tailwind v4 and shadcn/ui
-- [ ] No visual change: checked in both themes at 1440px and 360px
-- [ ] The design preview keeps working in every state
-- [ ] The ticket 01 Widget test queries by role and accessible name, not by CSS classes or `styles.css`
-- [ ] No leftover `styles.css` rules
-- [ ] All tests pass; lint and typecheck are clean
+- [x] First run, login, the empty Board, the Board Widgets, the page foot and the theme control are styled with Tailwind v4 and shadcn/ui
+- [x] No visual change: checked in both themes at 1440px and 360px
+- [x] The design preview keeps working in every state
+- [x] The ticket 01 Widget test queries by role and accessible name, not by CSS classes or `styles.css`
+- [x] No leftover `styles.css` rules
+- [x] All tests pass; lint and typecheck are clean
+
+## Comments
+
+- 2026-12-04: Done. ADR-0014 records the stack and the CSP check. 60 screenshots taken before the change (every app screen and preview state, 1440 and 360 px, light, dark, and both themes forced against the device) are pixel-identical after it. Keyboard and focus checked in Firefox.

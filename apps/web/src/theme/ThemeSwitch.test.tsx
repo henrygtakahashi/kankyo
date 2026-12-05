@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -12,15 +12,18 @@ afterEach(() => {
 
 const theme = () => document.documentElement.getAttribute("data-theme");
 
+/** Whether the radio with this name is the checked one, as assistive technology sees it. */
+const checked = (name: string) => screen.queryByRole("radio", { name, checked: true }) !== null;
+
 describe("the theme switch", () => {
   it("is a group named Theme with System, Light and Dark, on System for a device that never chose", () => {
     render(<ThemeSwitch />);
 
     const group = screen.getByRole("radiogroup", { name: "Theme" });
     expect(group).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "System" })).toHaveProperty("checked", true);
-    expect(screen.getByRole("radio", { name: "Light" })).toHaveProperty("checked", false);
-    expect(screen.getByRole("radio", { name: "Dark" })).toHaveProperty("checked", false);
+    expect(checked("System")).toBe(true);
+    expect(checked("Light")).toBe(false);
+    expect(checked("Dark")).toBe(false);
     expect(theme()).toBeNull();
   });
 
@@ -30,7 +33,7 @@ describe("the theme switch", () => {
 
     await user.click(screen.getByRole("radio", { name: "Dark" }));
 
-    expect(screen.getByRole("radio", { name: "Dark" })).toHaveProperty("checked", true);
+    expect(checked("Dark")).toBe(true);
     expect(theme()).toBe("dark");
     expect(localStorage.getItem("kankyo.theme")).toBe("dark");
     expect(document.cookie).toBe("");
@@ -42,7 +45,7 @@ describe("the theme switch", () => {
     document.documentElement.setAttribute("data-theme", "light");
     render(<ThemeSwitch />);
 
-    expect(screen.getByRole("radio", { name: "Light" })).toHaveProperty("checked", true);
+    expect(checked("Light")).toBe(true);
     await user.click(screen.getByRole("radio", { name: "System" }));
 
     expect(theme()).toBeNull();
@@ -55,9 +58,12 @@ describe("the theme switch", () => {
 
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "System" }));
-    await user.keyboard("{ArrowRight}");
+    // Hold the arrow the way a person does: Radix moves focus on the next tick, then checks.
+    await user.keyboard("{ArrowRight>}");
+    await waitFor(() => expect(checked("Light")).toBe(true));
+    await user.keyboard("{/ArrowRight}");
 
-    expect(screen.getByRole("radio", { name: "Light" })).toHaveProperty("checked", true);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Light" }));
     expect(theme()).toBe("light");
   });
 
@@ -69,7 +75,7 @@ describe("the theme switch", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "kankyo.theme", newValue: "dark" }));
     });
 
-    expect(screen.getByRole("radio", { name: "Dark" })).toHaveProperty("checked", true);
+    expect(checked("Dark")).toBe(true);
     expect(theme()).toBe("dark");
   });
 });

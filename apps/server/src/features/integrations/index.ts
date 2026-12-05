@@ -1,7 +1,7 @@
 /** Integrations: Kankyō's built-in support for each App. Its public entry point. */
 import type { AppKey, ConnectionOutcome } from "@kankyo/core";
 import { testPiholeConnection, type ConnectionTarget } from "./pihole/connection-test.js";
-import { PiholeSession, type ReadResult } from "./pihole/session.js";
+import { PiholeSession, type ActionOutcome, type ReadResult } from "./pihole/session.js";
 
 export type { ConnectionTarget } from "./pihole/connection-test.js";
 
@@ -14,7 +14,7 @@ export function testConnection(app: AppKey, target: ConnectionTarget): Promise<C
   return connectionTests[app](target);
 }
 
-export type { ReadResult } from "./pihole/session.js";
+export type { ActionOutcome, ReadResult } from "./pihole/session.js";
 
 /** Where an Instance is and how to log in to it, for a read. */
 export interface ReadTarget {
@@ -37,12 +37,21 @@ export class IntegrationSessions {
 
   /** Reads an Instance's Data points through its session. */
   read(instanceId: string, target: ReadTarget): Promise<ReadResult> {
+    return this.#session(instanceId, target).read(target);
+  }
+
+  /** Runs an Action on an Instance through the same session; its parameters are already validated. */
+  run(instanceId: string, target: ReadTarget, action: string, params: Record<string, unknown>): Promise<ActionOutcome> {
+    return this.#session(instanceId, target).run(target, action, params);
+  }
+
+  #session(instanceId: string, target: ReadTarget): PiholeSession {
     let session = this.#sessions.get(instanceId);
     if (!session) {
       session = newSession[target.app]();
       this.#sessions.set(instanceId, session);
     }
-    return session.read(target);
+    return session;
   }
 
   /** Logs out of one Instance and forgets its session. */

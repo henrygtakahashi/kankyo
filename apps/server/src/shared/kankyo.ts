@@ -6,6 +6,8 @@ import {
   LoginLimiter,
   type AuthContext,
 } from "../features/auth/index.js";
+import type { ActionsContext } from "../features/actions/index.js";
+import { scheduleAuditCleanup } from "../features/audit/index.js";
 import { createDefaultWidget, type BoardContext } from "../features/board/index.js";
 import { findInstance } from "../features/instances/index.js";
 import { Poller } from "../features/polling/index.js";
@@ -41,7 +43,7 @@ export function createKankyo(deps: KankyoDeps) {
   const masterKey = loadOrCreateMasterKey(deps.keysPath);
 
   // The events and statusOf run only after the poller below exists.
-  const ctx: AuthContext & BoardContext = {
+  const ctx: AuthContext & BoardContext & ActionsContext = {
     db,
     clock,
     logger,
@@ -56,12 +58,13 @@ export function createKankyo(deps: KankyoDeps) {
       saved: (instanceId) => {
         const instance = findInstance(ctx, instanceId);
         if (instance) createDefaultWidget(ctx, instanceId, instance.app);
-        poller.pollNow(instanceId);
+        void poller.pollNow(instanceId);
       },
-      changed: (instanceId) => poller.pollNow(instanceId),
+      changed: (instanceId) => void poller.pollNow(instanceId),
       deleted: (instanceId) => poller.forget(instanceId),
     },
     statusOf: (instanceId) => poller.statusOf(instanceId),
+    runAction: (instance, action, params) => poller.act(instance, action, params),
   };
   const poller = new Poller(ctx);
   const firstRun = !hasUser(ctx);
@@ -73,6 +76,7 @@ export function createKankyo(deps: KankyoDeps) {
 
   const app = buildApp(ctx, deps.webRoot);
   poller.start();
+  const stopAuditCleanup = scheduleAuditCleanup(ctx);
   let closing: Promise<void> | undefined;
   return {
     app,
@@ -80,7 +84,7 @@ export function createKankyo(deps: KankyoDeps) {
     idle: () => poller.idle(),
     /** Stops polling at once, logs out of every Instance, then closes the database. Safe to call twice. */
     close: (): Promise<void> =>
-      (closing ??= poller.stop().then(() => {
+      (closing ??= (stopAuditCleanup(), poller.stop()).then(() => {
         db.close();
       })),
   };

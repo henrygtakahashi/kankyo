@@ -3,5 +3,5 @@ export type { AuthContext } from "./context.js";
 export { clientAddressResolver } from "./client-address.js";
 export { LoginLimiter } from "./rate-limit.js";
 export { hasUser, publicAuthRoutes, sessionRoutes } from "./routes.js";
-export { currentSession, requireSession } from "./sessions.js";
+export { currentSession, requireSession, type SessionEnv } from "./sessions.js";
 export { generateSetupCode } from "./setup-code.js";

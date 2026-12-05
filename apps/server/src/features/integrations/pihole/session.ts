@@ -1,6 +1,7 @@
-import type { DataPointValues, StatusValue } from "@kankyo/core";
+import type { ActionError, DataPointValues, StatusValue } from "@kankyo/core";
 import { z } from "zod";
 import { OutboundError, outbound } from "../../../shared/http/outbound.js";
+import { PIHOLE_ACTIONS } from "./actions.js";
 
 /** Where one Pi-hole is and how to log in, read fresh for every call. */
 export interface PiholeTarget {
@@ -16,6 +17,9 @@ export type ReadResult =
   | { status: "ok"; values: DataPointValues }
   | { status: "down"; detail?: "certificate_changed" }
   | { status: "auth_error" };
+
+/** How one Action went. The error is a fixed code: never Pi-hole's own words. */
+export type ActionOutcome = { result: "ok" } | { result: "error"; error: ActionError };
 
 const loginSchema = z.object({ session: z.object({ valid: z.boolean(), sid: z.string().nullable() }) });
 const blockingSchema = z.object({ blocking: z.string(), timer: z.number().nullable().optional() });
@@ -58,6 +62,26 @@ export class PiholeSession {
     }
   }
 
+  /**
+   * Runs one Action through the same session as the reads. A 401 means Pi-hole didn't apply it,
+   * so the one re-login and retry is safe here too.
+   */
+  async run(target: PiholeTarget, action: string, params: Record<string, unknown>): Promise<ActionOutcome> {
+    this.#target = target;
+    const define = PIHOLE_ACTIONS[action];
+    if (!define) throw new Error(`no Pi-hole Action ${action}`);
+    const call = define(params);
+    try {
+      blockingSchema.parse(await this.#send(call.method, call.path, JSON.stringify(call.body)));
+      return { result: "ok" };
+    } catch (error) {
+      if (error instanceof Rejected) return { result: "error", error: "credential_rejected" };
+      if (error instanceof OutboundError) return { result: "error", error: error.kind === "pin_mismatch" ? "certificate_changed" : "unreachable" };
+      if (error instanceof NoAnswer || error instanceof z.ZodError) return { result: "error", error: "unexpected_answer" };
+      throw error;
+    }
+  }
+
   /** Ends the session on the Pi-hole, if there is one. Never throws. */
   async logout(): Promise<void> {
     const sid = this.#sid;
@@ -67,14 +91,19 @@ export class PiholeSession {
     await this.#call(target, "DELETE", "/api/auth", { "x-ftl-sid": sid }).catch(() => undefined);
   }
 
-  async #get(path: string): Promise<unknown> {
+  #get(path: string): Promise<unknown> {
+    return this.#send("GET", path);
+  }
+
+  async #send(method: string, path: string, body?: string): Promise<unknown> {
     const target = this.#target!;
+    const headers = (sid: string) => ({ "x-ftl-sid": sid, ...(body === undefined ? {} : { "content-type": "application/json" }) });
     this.#sid ??= await this.#login(target);
-    let res = await this.#call(target, "GET", path, { "x-ftl-sid": this.#sid });
+    let res = await this.#call(target, method, path, headers(this.#sid), body);
     if (res.status === 401) {
       // Expired: one new login, one retry.
       this.#sid = await this.#login(target);
-      res = await this.#call(target, "GET", path, { "x-ftl-sid": this.#sid });
+      res = await this.#call(target, method, path, headers(this.#sid), body);
       if (res.status === 401) {
         this.#sid = undefined;
         throw new Rejected();

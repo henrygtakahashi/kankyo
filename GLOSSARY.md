@@ -42,7 +42,7 @@ How careful the user must be before running an Action: safe (runs immediately), 
 _Avoid_: Severity, danger level
 
 **Audit entry**:
-The unchangeable record of one attempted Action: what, when, from which device, the result (ok, error or denied), and the Instance's name and App as they were at that moment.
+The unchangeable record of one attempted Action or one account event (such as "log out everywhere"): what, when, by whom, from which device, the parameters, the result (ok, error or denied), and, for an Action, the Instance's name and App as they were at that moment. An account event has no Instance or App. Kept for 90 days, then deleted by a daily cleanup.
 _Avoid_: Log line, event, history
 
 ## State

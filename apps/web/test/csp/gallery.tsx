@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UiProviders } from "../../src/providers";
 import { LogOutEverywhere } from "../../src/board/LogOutEverywhere";
-import { ThemeSwitch } from "../../src/theme/ThemeSwitch";
+import { ThemeSwitch } from "../../src/components/theme-switch";
 
 if (new URLSearchParams(location.search).has("canary")) {
   const style = document.createElement("style");

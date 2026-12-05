@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, attempt, errorOf, retryAfterMinutes } from "../api";
-import { copy, type ErrorKey } from "../copy";
+import { api, attempt, errorOf, retryAfterMinutes } from "../lib/api";
+import { copy, type ErrorKey } from "../lib/copy";
 import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton } from "../ui";
 
 export function LoginPage() {

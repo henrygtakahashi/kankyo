@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { copy } from "../copy";
-import { applyTheme, parseTheme, readTheme, storeTheme, THEME_KEY, type ThemeChoice } from "./theme";
+import { copy } from "../lib/copy";
+import { applyTheme, parseTheme, readTheme, storeTheme, THEME_KEY, type ThemeChoice } from "../lib/theme";
 
 const CHOICES: ThemeChoice[] = ["system", "light", "dark"];
 

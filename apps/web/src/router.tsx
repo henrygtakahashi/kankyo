@@ -1,8 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
 import { api } from "./lib/api";
-import { BoardPage } from "./pages/BoardPage";
-import { LoginPage } from "./pages/LoginPage";
-import { SetupPage } from "./pages/SetupPage";
+import { LoginPage, SetupPage } from "./features/auth";
+import { BoardPage } from "./features/board";
 
 /**
  * The server gates every page before sending HTML (apps/server/src/pages.ts). These checks repeat

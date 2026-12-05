@@ -3,8 +3,7 @@
  * with several Widgets. Synthetic content; built from the same parts as the real Pi-hole Widget.
  */
 import { Card } from "@/components/ui/card";
-import { AgeLine, Reading, Readings, ReadingValue, StatusMark } from "../src/board/PiholeWidget";
-import type { Status } from "../src/board/view";
+import { AgeLine, Reading, Readings, ReadingValue, StatusMark, type Status } from "../src/features/board";
 
 export interface SampleWidgetView {
   title: string;

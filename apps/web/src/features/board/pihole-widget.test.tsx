@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PiholeWidget } from "./PiholeWidget";
+import { PiholeWidget } from "./pihole-widget";
 import type { Blocking, PiholeWidgetView } from "./view";
 
 const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);

@@ -1,8 +1,8 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, attempt, errorOf, retryAfterMinutes } from "../lib/api";
-import { copy, type ErrorKey } from "../lib/copy";
-import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton } from "../features/auth/access-frame";
+import { api, attempt, errorOf, retryAfterMinutes } from "../../lib/api";
+import { copy, type ErrorKey } from "../../lib/copy";
+import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton } from "./access-frame";
 
 export function LoginPage() {
   const navigate = useNavigate();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { copy } from "../lib/copy";
+import { copy } from "../../lib/copy";
 
 /** Ends the owner's other sessions; resolves to how many ended, or "failed". */
 export type EndOtherSessions = () => Promise<number | "failed">;

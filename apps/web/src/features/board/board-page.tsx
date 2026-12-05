@@ -1,10 +1,10 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { api, attempt } from "../lib/api";
-import { Board, ShellBar } from "../board/Board";
-import { LogOutEverywhere } from "../board/LogOutEverywhere";
-import { copy } from "../lib/copy";
-import { PageFoot } from "../components/page-foot";
+import { api, attempt } from "../../lib/api";
+import { Board, ShellBar } from "./board";
+import { LogOutEverywhere } from "../auth";
+import { copy } from "../../lib/copy";
+import { PageFoot } from "../../components/page-foot";
 
 /** The Board. In slice 1 ticket 01 it has no Instances yet, so it shows its empty state. */
 export function BoardPage() {

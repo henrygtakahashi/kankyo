@@ -1,9 +1,9 @@
 import { PASSWORD_MIN_LENGTH } from "@kankyo/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, attempt, errorOf } from "../lib/api";
-import { copy, type ErrorKey } from "../lib/copy";
-import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton, withCommand } from "../features/auth/access-frame";
+import { api, attempt, errorOf } from "../../lib/api";
+import { copy, type ErrorKey } from "../../lib/copy";
+import { AccessForm, AccessFrame, AccessStep, AccessTitle, Alert, Field, Lede, SubmitButton, withCommand } from "./access-frame";
 import { Button } from "@/components/ui/button";
 
 type Step = "code" | "owner";

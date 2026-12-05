@@ -19,8 +19,8 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 04 | Session hardening (`04-session-hardening.md`) | done, merged (pending: the checks through Caddy, listed in ticket 11's "Checks through Caddy") |
 | 05 | Replace Radix with Base UI under the CSP (`05-replace-radix-with-base-ui.md`) | done, merged |
 | 06 | Refactor to kebab-case names and feature-based layout (`06-refactor-to-kebab-case-names-and-feature-based-layout.md`) | done, merged |
-| 07 | Add a Pi-hole Instance with the connection test (`07-add-a-pi-hole-instance-with-connection-test.md`) | not started, NEXT (waits for the owner's go) |
-| 08 | Default Widget with live Data points (`08-default-widget-with-live-data-points.md`) | not started |
+| 07 | Add a Pi-hole Instance with the connection test (`07-add-a-pi-hole-instance-with-connection-test.md`) | done, merged |
+| 08 | Default Widget with live Data points (`08-default-widget-with-live-data-points.md`) | not started, NEXT (waits for the owner's go) |
 | 09 | Failure states and stale Capabilities (`09-failure-states-and-stale-capabilities.md`) | not started |
 | 10 | Pause/Resume with Audit entries (`10-pause-resume-with-audit-entries.md`) | not started |
 | 11 | Container image and deployment (`11-container-image-and-deployment.md`) | not started |

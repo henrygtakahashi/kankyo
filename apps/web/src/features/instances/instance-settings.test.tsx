@@ -24,7 +24,7 @@ const instance = (over: Partial<InstanceView> = {}): InstanceView => ({
   ...over,
 });
 
-function setup(port: Partial<InstancePort> = {}, start = instance()) {
+function setup(port: Partial<InstancePort> = {}, start = instance(), reviewCertificate = false) {
   const full: InstancePort = {
     retest: vi.fn(() => Promise.resolve({ outcome: { outcome: "ok" as const }, instance: start })),
     replaceCredential: vi.fn(() => Promise.resolve({ saved: start })),
@@ -34,7 +34,7 @@ function setup(port: Partial<InstancePort> = {}, start = instance()) {
     ...port,
   };
   const onDeleted = vi.fn();
-  render(<InstanceSettings instance={start} port={full} onDeleted={onDeleted} />);
+  render(<InstanceSettings instance={start} port={full} onDeleted={onDeleted} reviewCertificate={reviewCertificate} />);
   return { port: full, onDeleted, user: userEvent.setup() };
 }
 
@@ -143,5 +143,29 @@ describe("an Instance's page", () => {
     await user.click(within(again).getByRole("button", { name: "Delete Instance" }));
     expect(port.remove).toHaveBeenCalledTimes(1);
     expect(onDeleted).toHaveBeenCalled();
+  });
+});
+
+describe("arriving from the Board to review a changed certificate", () => {
+  it("tests at once and shows the trusted and the new fingerprint side by side, trusting nothing by itself", async () => {
+    const changed = vi.fn(() =>
+      Promise.resolve({
+        outcome: { outcome: "certificate_changed" as const, fingerprint: NEW },
+        instance: instance({ lastTest: { at: SAVED_AT + 60, result: "certificate_changed" } }),
+      }),
+    );
+    const { port } = setup({ retest: changed }, instance(), true);
+
+    expect(await screen.findByText("The certificate is not the one you trusted. Trust the new one only if you replaced it yourself.")).toBeTruthy();
+    expect(changed).toHaveBeenCalledTimes(1);
+    const comparison = screen.getByRole("group", { name: "Certificates" });
+    expect(within(comparison).getAllByRole("term").map((t) => t.textContent)).toEqual(["Trusted", "Presented now"]);
+    expect(within(comparison).getAllByRole("definition").map((d) => d.textContent)).toEqual([OLD, NEW]);
+    expect(port.trustCertificate).not.toHaveBeenCalled();
+  });
+
+  it("doesn't test by itself on an ordinary visit", () => {
+    const { port } = setup();
+    expect(port.retest).not.toHaveBeenCalled();
   });
 });

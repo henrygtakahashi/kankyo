@@ -1,5 +1,5 @@
 import { appName, type ConnectionOutcome, type InstanceView } from "@kankyo/core";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -54,10 +54,13 @@ export function InstanceSettings({
   instance: initial,
   port,
   onDeleted,
+  reviewCertificate = false,
 }: {
   instance: InstanceView;
   port: InstancePort;
   onDeleted: () => void;
+  /** Arrived from the Board's "Review the certificate": test at once so both fingerprints show. */
+  reviewCertificate?: boolean;
 }) {
   const [instance, setInstance] = useState(initial);
   const app = appName(instance.app);
@@ -70,7 +73,7 @@ export function InstanceSettings({
           {app} · {instance.url}
         </p>
       </header>
-      <Connection instance={instance} port={port} onChange={setInstance} />
+      <Connection instance={instance} port={port} onChange={setInstance} testNow={reviewCertificate} />
       <ReplaceCredential instance={instance} port={port} onChange={setInstance} />
       <Rename instance={instance} port={port} onChange={setInstance} />
       <ActionsSwitch instance={instance} port={port} onChange={setInstance} />
@@ -85,7 +88,7 @@ interface PartProps {
   onChange: (instance: InstanceView) => void;
 }
 
-function Connection({ instance, port, onChange }: PartProps) {
+function Connection({ instance, port, onChange, testNow }: PartProps & { testNow: boolean }) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ConnectionOutcome>();
   const [failed, setFailed] = useState(false);
@@ -100,6 +103,14 @@ function Connection({ instance, port, onChange }: PartProps) {
     setOutcome(result.outcome);
     onChange(result.instance);
   }
+
+  // Once, on arrival: the test only reads the certificate; trusting it stays the owner's press.
+  const tested = useRef(false);
+  useEffect(() => {
+    if (!testNow || tested.current) return;
+    tested.current = true;
+    void run(port.retest);
+  });
 
   const fingerprint = fingerprintOf(outcome);
   return (
@@ -145,7 +156,10 @@ function Connection({ instance, port, onChange }: PartProps) {
         </Said>
       </div>
       {fingerprint ? (
-        <CertificateToTrust fingerprint={fingerprint} busy={busy} onTrust={() => void run(() => port.trustCertificate(fingerprint))} />
+        <CertificateToTrust
+          fingerprint={fingerprint}
+          trusted={outcome?.outcome === "certificate_changed" ? instance.certificateFingerprint : undefined}
+          busy={busy} onTrust={() => void run(() => port.trustCertificate(fingerprint))} />
       ) : null}
     </Section>
   );

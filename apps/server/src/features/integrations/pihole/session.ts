@@ -11,8 +11,11 @@ export interface PiholeTarget {
   timeoutMs: number;
 }
 
-/** What one read found. `down` covers no answer, a timeout and a certificate that doesn't match. */
-export type ReadResult = { status: "ok"; values: DataPointValues } | { status: "down" } | { status: "auth_error" };
+/** What one read found. `down` covers no answer, a timeout and a pinned certificate that changed. */
+export type ReadResult =
+  | { status: "ok"; values: DataPointValues }
+  | { status: "down"; detail?: "certificate_changed" }
+  | { status: "auth_error" };
 
 const loginSchema = z.object({ session: z.object({ valid: z.boolean(), sid: z.string().nullable() }) });
 const blockingSchema = z.object({ blocking: z.string(), timer: z.number().nullable().optional() });
@@ -48,6 +51,7 @@ export class PiholeSession {
       };
     } catch (error) {
       if (error instanceof Rejected) return { status: "auth_error" };
+      if (error instanceof OutboundError && error.kind === "pin_mismatch") return { status: "down", detail: "certificate_changed" };
       // No answer, a refused certificate, or an answer that isn't Pi-hole's.
       if (error instanceof NoAnswer || error instanceof OutboundError || error instanceof z.ZodError) return { status: "down" };
       throw error;

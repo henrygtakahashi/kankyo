@@ -12,8 +12,19 @@ export interface Placement {
   h: number;
 }
 
+/**
+ * A Widget entry whose key the current declaration no longer has (ADR-0011): shown as a
+ * removable "no longer available" placeholder; an Action placeholder can never run.
+ */
+export interface BoardPlaceholder {
+  key: string;
+  /** The entry's place in the Widget, used to remove it. */
+  position: number;
+  placeholder: true;
+}
+
 /** A Data point on a Widget, resolved against the current declaration. */
-export interface BoardDataPoint {
+export interface DeclaredDataPoint {
   key: string;
   label: string;
   kind: ValueKind;
@@ -23,11 +34,17 @@ export interface BoardDataPoint {
   value: DataPointValue | null;
 }
 
-export interface BoardAction {
+export interface DeclaredAction {
   key: string;
   label: string;
   risk: RiskLevel;
 }
+
+export type BoardDataPoint = DeclaredDataPoint | BoardPlaceholder;
+export type BoardAction = DeclaredAction | BoardPlaceholder;
+
+/** Why an Instance is down, when it is more than no answer. */
+export type StatusDetail = "certificate_changed";
 
 export interface BoardWidget {
   id: string;
@@ -35,6 +52,8 @@ export interface BoardWidget {
   placement: Placement;
   instance: { id: string; name: string; app: AppKey; actionsEnabled: boolean };
   status: Status;
+  /** Set when the Status has a more precise reason, such as a pinned certificate that changed. */
+  statusDetail: StatusDetail | null;
   /** The Integration's poll interval, the span of the age line. */
   pollSeconds: number;
   /** When the last Snapshot was taken, in Unix seconds; null when there is none yet. */

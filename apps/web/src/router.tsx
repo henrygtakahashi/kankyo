@@ -88,6 +88,9 @@ const addInstanceRoute = createRoute({
 const instanceRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/instances/$id",
+  // ?review=certificate: arrived from the Board's "Review the certificate".
+  validateSearch: (search: Record<string, unknown>): { review?: "certificate" } =>
+    search.review === "certificate" ? { review: "certificate" } : {},
   beforeLoad: signedIn,
   loader: ({ params }) => loadInstance(params.id),
   component: function Instance() {
@@ -98,6 +101,7 @@ const instanceRoute = createRoute({
         username={username}
         instance={instanceRoute.useLoaderData()}
         onDeleted={() => void navigate({ to: "/instances", replace: true })}
+        reviewCertificate={instanceRoute.useSearch().review === "certificate"}
       />
     );
   },

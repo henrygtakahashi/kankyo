@@ -1,3 +1,4 @@
+import { integrationFor, type AppKey, type IntegrationDeclaration } from "@kankyo/core";
 import {
   clientAddressResolver,
   generateSetupCode,
@@ -29,6 +30,8 @@ export interface KankyoDeps {
   trustedProxies: readonly string[];
   /** How long a call to an Instance may take before it counts as unreachable. Default 5 s. */
   outboundTimeoutMs?: number;
+  /** The Capability declarations; tests pass an older Kankyō's. Default: the ones in @kankyo/core. */
+  integrationFor?: (app: AppKey) => IntegrationDeclaration;
 }
 
 /** Builds a complete Kankyō server from its dependencies, without listening on a port. */
@@ -48,6 +51,7 @@ export function createKankyo(deps: KankyoDeps) {
     origin: deps.origin,
     masterKey,
     outboundTimeoutMs: deps.outboundTimeoutMs ?? 5000,
+    integrationFor: deps.integrationFor ?? integrationFor,
     instanceEvents: {
       saved: (instanceId) => {
         const instance = findInstance(ctx, instanceId);

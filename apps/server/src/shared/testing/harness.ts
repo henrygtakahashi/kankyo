@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hc } from "hono/client";
+import type { AppKey, IntegrationDeclaration } from "@kankyo/core";
 import { createKankyo, createLogger, type AppType, type Clock } from "../../index.js";
 
 /** A clock the test moves by hand. Moving it runs every timer that falls due, in order. */
@@ -66,8 +67,8 @@ export interface Harness {
   request: (path: string, init?: RequestInit) => Promise<Response>;
   /** Every response received, so secrets can be checked across a scenario. */
   responses: { status: number; headers: Headers; body: string }[];
-  /** Stops the server and starts a new one on the same database and keys. */
-  restart: () => void;
+  /** Stops the server and starts a new one on the same database and keys, with new options if given. */
+  restart: (options?: KankyoOptions) => void;
   /** Resolves once every poll in flight has finished. */
   idle: () => Promise<void>;
   /** Moves the clock, then waits for the polls that fell due. */
@@ -94,6 +95,8 @@ export interface KankyoOptions {
   trustedProxies?: string[];
   /** How long a call to an Instance may take before it counts as unreachable. Default 500 ms. */
   outboundTimeoutMs?: number;
+  /** The Capability declarations to run with, such as an older Kankyō's. Default: today's. */
+  integrationFor?: (app: AppKey) => IntegrationDeclaration;
 }
 
 /** The origin the test server expects state-changing requests to come from. */
@@ -111,7 +114,7 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
   const responses: Harness["responses"] = [];
   let bootStart = 0;
 
-  const boot = () => {
+  const boot = (current: KankyoOptions) => {
     bootStart = logs.length;
     return createKankyo({
       databasePath: join(dir, "data", "kankyo.db"),
@@ -120,11 +123,12 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
       clock,
       logger: createLogger((line) => logs.push(line)),
       origin: ORIGIN,
-      trustedProxies: options.trustedProxies ?? [],
-      outboundTimeoutMs: options.outboundTimeoutMs ?? 500,
+      trustedProxies: current.trustedProxies ?? [],
+      outboundTimeoutMs: current.outboundTimeoutMs ?? 500,
+      ...(current.integrationFor ? { integrationFor: current.integrationFor } : {}),
     });
   };
-  let kankyo = boot();
+  let kankyo = boot(options);
 
   const browser = ({ address = "127.0.0.1", headers = {}, sendOrigin = true }: BrowserOptions = {}) => {
     const jar = new CookieJar();
@@ -160,10 +164,10 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
     request: first.request,
     responses,
     newBrowser: browser,
-    restart: () => {
+    restart: (next = options) => {
       // The old server's timers stop at once; its Pi-hole logouts finish in the background.
       void kankyo.close();
-      kankyo = boot();
+      kankyo = boot(next);
     },
     idle: () => kankyo.idle(),
     tick: async (ms) => {

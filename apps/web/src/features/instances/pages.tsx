@@ -76,10 +76,12 @@ export function InstancePage({
   username,
   instance,
   onDeleted,
+  reviewCertificate = false,
 }: {
   username: string;
   instance: InstanceView | "missing" | "failed";
   onDeleted: () => void;
+  reviewCertificate?: boolean;
 }) {
   useTitle(typeof instance === "string" ? copy.instances.title : instance.name);
   return (
@@ -91,7 +93,10 @@ export function InstancePage({
         ) : instance === "missing" ? (
           <p className="text-pretty text-ink">{copy.instances.notFound}</p>
         ) : (
-          <InstanceSettings key={instance.id} instance={instance} port={instanceApi(instance.id)} onDeleted={onDeleted} />
+          <InstanceSettings key={instance.id} instance={instance} port={instanceApi(instance.id)}
+            onDeleted={onDeleted}
+            reviewCertificate={reviewCertificate}
+          />
         )}
       </div>
     </InstancesFrame>

@@ -1,9 +1,10 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { hasUser, loginRoutes, setupRoutes } from "./access.js";
 import type { Clock } from "./clock.js";
 import type { Database } from "./database.js";
 import type { Logger } from "./logger.js";
 import { pageRoutes } from "./pages.js";
+import type { LoginLimiter } from "./rate-limit.js";
 import { clearSessionCookie, deleteOtherSessions, deleteSession, requireSession } from "./sessions.js";
 
 export interface AppContext {
@@ -12,6 +13,9 @@ export interface AppContext {
   logger: Logger;
   /** The first-run setup code, held in memory only; null once used or when a user exists. */
   setup: { code: string | null };
+  /** The address a request comes from, trusting forwarded headers only from the proxy. */
+  clientAddress: (c: Context) => string;
+  loginLimiter: LoginLimiter;
 }
 
 export function buildApp(ctx: AppContext, webRoot: string) {

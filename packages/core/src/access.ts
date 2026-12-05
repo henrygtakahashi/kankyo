@@ -30,4 +30,5 @@ export type AccessError =
   | "invalid_setup_code"
   | "setup_closed"
   | "invalid_credentials"
+  | "rate_limited"
   | "unauthenticated";

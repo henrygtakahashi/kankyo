@@ -1,0 +1,35 @@
+# Kankyō behind Caddy (docs/deployment.md). Build and start it on the homelab with
+#   docker compose up -d --build
+# It publishes no port: Caddy reaches it as http://kankyo:3000 on the external `proxy` network.
+# No Docker secrets and no credentials here: the master key is generated in /keys on first
+# start, and every Credential is stored encrypted in the database.
+name: kankyo
+
+services:
+  kankyo:
+    build: .
+    image: kankyo:local
+    container_name: kankyo
+    restart: unless-stopped
+    # Hardening (ADR-0010): non-root, read-only root filesystem, no extra privileges.
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # Listen on the proxy network, not only inside the container.
+      HOST: 0.0.0.0
+      # The private name browsers use; state-changing requests from any other origin are refused.
+      KANKYO_ORIGIN: https://kankyo.home.arpa
+      # Caddy's fixed address on the proxy network, and nothing else (docs/deployment.md).
+      KANKYO_TRUSTED_PROXIES: 172.20.0.2
+    volumes:
+      # The SQLite database: included in backups.
+      - ${KANKYO_DATA_PATH:-/srv/kankyo/data}:/data
+      # The master key: excluded from backups (ADR-0007).
+      - ${KANKYO_KEYS_PATH:-/srv/kankyo/keys}:/keys
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true

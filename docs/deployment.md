@@ -30,9 +30,94 @@ Nobody else may reach Kankyō. There is no sign-up or invitation. The setup endp
 
 ## Container
 
-- Joins the external Docker network `proxy` and **publishes no port**. Caddy reaches it by container name.
-- Volumes: `/data` (SQLite database, included in backups) and `/keys` (master key, **excluded** from backups) (ADR-0007).
-- Runs as a non-root user with a read-only filesystem except `/data` and `/keys` (ADR-0010).
+One container, built on the homelab from this repository with the `Dockerfile` and `compose.yaml` at its root. Nothing is built in the cloud and nothing is pulled from a registry except the Node base image.
+
+- **Joins the external Docker network `proxy` and publishes no port.** Caddy reaches it as `http://kankyo:3000`.
+- **Hardened (ADR-0010):**
+  - runs as the image's non-root `node` user (uid 1000);
+  - the root filesystem is read-only (`read_only: true`; under Podman also `--read-only-tmpfs=false`, so `/tmp` isn't writable either);
+  - every capability is dropped, and `no-new-privileges` is set.
+  - Only `/data` and `/keys` are writable.
+- **Volumes (ADR-0007):**
+  - `/data` holds the SQLite database and **is backed up**.
+  - `/keys` holds the master key, which Kankyō generates on first start with mode `0600`. It **is not backed up**: a leaked backup then holds only encrypted Credentials.
+  - Both are host folders, `/srv/kankyo/data` and `/srv/kankyo/keys` by default. To put them elsewhere, set `KANKYO_DATA_PATH` and `KANKYO_KEYS_PATH` in a `.env` file next to `compose.yaml`.
+- **No Docker secrets, and no credentials in environment variables.** The master key lives in `/keys`, and every Credential is stored encrypted in the database.
+
+### Configuration
+
+Set in `compose.yaml` (see "Settings behind Caddy" above):
+
+| Variable | Value behind Caddy | What it does |
+| --- | --- | --- |
+| `HOST` | `0.0.0.0` (the image's default) | Listen on the `proxy` network, not only inside the container. Development uses `127.0.0.1`. |
+| `KANKYO_ORIGIN` | `https://kankyo.home.arpa` | The origin browsers use. State-changing requests from any other origin are refused. |
+| `KANKYO_TRUSTED_PROXIES` | Caddy's fixed address, such as `172.20.0.2` | The only address whose `X-Forwarded-For` is believed. |
+
+The image also sets `PORT=3000`, `KANKYO_DATA_DIR=/data`, `KANKYO_KEYS_DIR=/keys` and `KANKYO_WEB_ROOT`. Leave them alone.
+
+### First start
+
+1. Create the two folders, owned by uid 1000. `/keys` must be `0700`: a bind mount keeps the host folder's mode, not the image's.
+   ```sh
+   sudo install -d -m 0750 -o 1000 -g 1000 /srv/kankyo/data
+   sudo install -d -m 0700 -o 1000 -g 1000 /srv/kankyo/keys
+   ```
+2. Check the three settings in `compose.yaml`, then build and start:
+   ```sh
+   docker compose up -d --build
+   ```
+3. Read the setup code from the log, open `https://kankyo.home.arpa` and create the owner:
+   ```sh
+   docker logs kankyo 2>&1 | grep "setup code"
+   ```
+   The code changes on every start until the owner exists, and then it is gone for good.
+4. Back up `/srv/kankyo/data` with the rest of the homelab. Leave `/srv/kankyo/keys` out of the backup, and keep a copy of the key somewhere offline: without it, the saved Credentials can't be decrypted.
+
+To update Kankyō itself: `git pull`, then `docker compose up -d --build`. Migrations run on start.
+
+### CSP check against the container
+
+An opt-in test loads the container's pages in Firefox under the policy the container really sends:
+- the login page;
+- with the owner's password given, also the Board, Instances, Add Instance and Activity.
+
+From the repository, on a machine with Firefox and a way to reach the container, run:
+
+```sh
+KANKYO_CONTAINER_URL=https://kankyo.home.arpa KANKYO_CONTAINER_PASSWORD='…' npx vitest run apps/web/test/container-csp.test.ts
+```
+
+The URL must be the container's `KANKYO_ORIGIN`. The password is typed for this one command and never saved. Without `KANKYO_CONTAINER_URL` the test is skipped.
+
+### The base image, and keeping it current
+
+The `Dockerfile` pins Node by version **and** by the digest of its multi-architecture index:
+
+```
+ARG NODE_IMAGE=docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f…
+```
+
+A tag alone can move, but a digest can't: the same `Dockerfile` always builds on the same base.
+
+**When to update it:**
+- **A Node security release for the 24 line.** These are announced on nodejs.org's blog, under "Vulnerabilities".
+- **A Debian security update for bookworm** that affects a package in the slim image. The Docker Official Images rebuild the same tag, which gives it a new digest.
+- **Otherwise, about once a month,** so updates stay small.
+- **A move to a new Node major** (such as 26) is a code change, not a routine update: it goes through a ticket, with the full tests.
+
+**How:**
+1. Find the newest `24.x.y-bookworm-slim` tag on the image's page (hub.docker.com, library `node`).
+2. Get its index digest, which works for amd64 and arm64 alike. With `skopeo`:
+   ```sh
+   skopeo inspect --raw docker://docker.io/library/node:24.x.y-bookworm-slim | sha256sum
+   ```
+   Or with Docker: `docker buildx imagetools inspect node:24.x.y-bookworm-slim` and read the `Digest:` at the top.
+3. Put the new tag and digest in the `NODE_IMAGE` line of the `Dockerfile`.
+4. On a development machine, run the full checks with the same Node version (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
+5. Build the image, and on the homelab run `docker compose up -d --build`.
+6. Run the CSP check against the container, and sign in.
+7. Commit the `Dockerfile` change on its own, saying which version and why (for example "Node 24.x.y: security release").
 
 ## Prerequisites outside this repository
 

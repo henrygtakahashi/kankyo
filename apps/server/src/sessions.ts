@@ -1,0 +1,80 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createMiddleware } from "hono/factory";
+import { apiError } from "./access.js";
+import type { AppContext } from "./app.js";
+import { unixSeconds } from "./clock.js";
+import { ulid } from "./ids.js";
+
+/** Web sessions (ADR-0006): a random token in an HttpOnly cookie, only its hash in SQLite. */
+
+export const SESSION_COOKIE = "kankyo_session";
+const DAY = 86400;
+export const SESSION_IDLE_SECONDS = 30 * DAY;
+export const SESSION_ABSOLUTE_SECONDS = 90 * DAY;
+
+export interface Session {
+  id: string;
+  userId: string;
+  username: string;
+}
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export function createSession(ctx: AppContext, userId: string, userAgent: string | undefined): string {
+  const token = randomBytes(32).toString("base64url");
+  const now = unixSeconds(ctx.clock);
+  ctx.db
+    .prepare(
+      "INSERT INTO sessions (id, user_id, token_hash, user_agent, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(ulid(ctx.clock), userId, hashToken(token), userAgent?.slice(0, 256) ?? null, now, now + SESSION_IDLE_SECONDS);
+  return token;
+}
+
+export function findSession(ctx: AppContext, token: string): Session | undefined {
+  const now = unixSeconds(ctx.clock);
+  const row = ctx.db
+    .prepare(
+      `SELECT s.id, s.user_id AS userId, u.username
+         FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = ? AND s.expires_at > ? AND s.created_at + ? > ?`,
+    )
+    .get(hashToken(token), now, SESSION_ABSOLUTE_SECONDS, now) as Session | undefined;
+  return row ? { ...row } : undefined;
+}
+
+export function deleteSession(ctx: AppContext, id: string): void {
+  ctx.db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
+}
+
+export function setSessionCookie(c: Context, token: string): void {
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "Strict",
+    path: "/",
+    maxAge: SESSION_IDLE_SECONDS,
+  });
+}
+
+export function clearSessionCookie(c: Context): void {
+  deleteCookie(c, SESSION_COOKIE, { httpOnly: true, secure: true, sameSite: "Strict", path: "/" });
+}
+
+export function currentSession(ctx: AppContext, c: Context): Session | undefined {
+  const token = getCookie(c, SESSION_COOKIE);
+  return token ? findSession(ctx, token) : undefined;
+}
+
+export type SessionEnv = { Variables: { session: Session } };
+
+/** Lets a request through only with a valid session, which it puts in c.var.session. */
+export const requireSession = (ctx: AppContext) =>
+  createMiddleware<SessionEnv>(async (c, next) => {
+    const session = currentSession(ctx, c);
+    if (!session) return c.json(apiError("unauthenticated"), 401);
+    c.set("session", session);
+    await next();
+  });

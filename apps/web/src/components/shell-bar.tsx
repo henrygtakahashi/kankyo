@@ -3,11 +3,12 @@ import { copy } from "../lib/copy";
 import { Lockup } from "./lockup";
 
 /** Pages a signed-in owner moves between from the top bar. */
-export type ShellPage = "board" | "instances";
+export type ShellPage = "board" | "instances" | "activity";
 
 const PAGES: { page: ShellPage; href: string; label: string }[] = [
   { page: "board", href: "/", label: copy.shell.navBoard },
   { page: "instances", href: "/instances", label: copy.shell.navInstances },
+  { page: "activity", href: "/activity", label: copy.shell.navActivity },
 ];
 
 /**

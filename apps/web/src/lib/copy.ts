@@ -45,6 +45,7 @@ export const copy = {
   shell: {
     navBoard: "Board",
     navInstances: "Instances",
+    navActivity: "Activity",
     signedInAs: (username: string) => `Signed in as ${username}`,
     logout: "Log out",
   },
@@ -67,6 +68,24 @@ export const copy = {
     actionFailed: (verb: string, reason: string) => `${verb} failed: ${reason}.`,
     actionDenied: (verb: string) => `${verb} refused: Actions are switched off for this Instance.`,
     actionUnanswered: (verb: string) => `${verb} failed: Kankyō didn't answer.`,
+  },
+
+  activity: {
+    title: "Activity",
+    lede: "Every Action and account event, newest first. Kept for 90 days; nothing here can be changed.",
+    listName: "Audit entries",
+    emptyTitle: "No activity yet",
+    emptyBody: "Pausing or resuming an Instance, and logging out everywhere, are recorded here.",
+    result: { ok: "ok", error: "error", denied: "denied" },
+    denied: "Actions were switched off",
+    /** Account events, which no Integration declares. */
+    events: { log_out_everywhere: "Log out everywhere" } as Record<string, string>,
+    minutes: (n: number) => `${n} min`,
+    otherSessions: (n: number) => (n === 1 ? "1 other session" : `${n} other sessions`),
+    showMore: "Show more",
+    loading: "Loading…",
+    failed: "Kankyō didn't answer. Try again.",
+    loadFailed: "Kankyō didn't answer, so the activity couldn't be shown. Reload the page to try again.",
   },
 
   instances: {

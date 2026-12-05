@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Field } from "../../components/field";
 import { copy } from "../../lib/copy";
-import { CertificateToTrust, fingerprintOf, outcomeSentence, ResultMark } from "./outcome";
+import { CertificateToTrust, Fingerprint, fingerprintOf, outcomeSentence, ResultMark } from "./outcome";
 import type { InstancePort, SaveResult, TestResult } from "./port";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
@@ -123,23 +123,27 @@ function Connection({ instance, port, onChange }: PartProps) {
         {instance.certificateFingerprint ? (
           <div className="contents">
             <dt className="text-muted">{copy.instances.certificatePinned}</dt>
-            <dd className="font-mono text-meta leading-[1.6] break-all text-ink">{instance.certificateFingerprint}</dd>
+            <dd>
+              <Fingerprint value={instance.certificateFingerprint} className="text-ink" />
+            </dd>
           </div>
         ) : null}
       </dl>
-      <Button
-        type="button"
-        variant="quiet"
-        className="justify-self-start"
-        disabled={busy}
-        aria-busy={busy || undefined}
-        onClick={() => void run(port.retest)}
-      >
-        {busy ? copy.instances.testing : copy.instances.testAgain}
-      </Button>
-      <Said tone={failed ? "danger" : "ink"}>
-        {failed ? copy.instances.failed : outcome ? outcomeSentence(instance.app, outcome.outcome) : null}
-      </Said>
+      <div className="grid gap-2">
+        <Button
+          type="button"
+          variant="quiet"
+          className="justify-self-start"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={() => void run(port.retest)}
+        >
+          {busy ? copy.instances.testing : copy.instances.testAgain}
+        </Button>
+        <Said tone={failed ? "danger" : "ink"}>
+          {failed ? copy.instances.failed : outcome ? outcomeSentence(instance.app, outcome.outcome) : null}
+        </Said>
+      </div>
       {fingerprint ? (
         <CertificateToTrust fingerprint={fingerprint} busy={busy} onTrust={() => void run(() => port.trustCertificate(fingerprint))} />
       ) : null}
@@ -184,16 +188,17 @@ function ReplaceCredential({ instance, port, onChange }: PartProps) {
             setResult(undefined);
           }}
         />
-        <Button
-          type="submit"
-          variant="quiet"
-          className="justify-self-start"
-          disabled={busy || password === ""}
-          aria-busy={busy || undefined}
-        >
-          {unreachable ? copy.instances.replaceAnyway : copy.instances.replace}
-        </Button>
-        <Said tone={result === "replaced" || result === undefined ? "ink" : "danger"}>
+        <div className="grid gap-2">
+          <Button
+            type="submit"
+            variant="quiet"
+            className="justify-self-start"
+            disabled={busy || password === ""}
+            aria-busy={busy || undefined}
+          >
+            {unreachable ? copy.instances.replaceAnyway : copy.instances.replace}
+          </Button>
+          <Said tone={result === "replaced" || result === undefined ? "ink" : "danger"}>
           {result === "replaced"
             ? copy.instances.replaced
             : result === "failed"
@@ -201,7 +206,8 @@ function ReplaceCredential({ instance, port, onChange }: PartProps) {
               : result
                 ? outcomeSentence(instance.app, result.refused.outcome)
                 : null}
-        </Said>
+          </Said>
+        </div>
       </form>
     </Section>
   );
@@ -230,6 +236,7 @@ function Rename({ instance, port, onChange }: PartProps) {
       <form className="grid gap-4" onSubmit={(e) => void rename(e)} noValidate>
         <Field
           label={copy.instances.nameLabel}
+          hideLabel
           name="name"
           autoComplete="off"
           maxLength={64}
@@ -239,18 +246,20 @@ function Rename({ instance, port, onChange }: PartProps) {
             setSaid(undefined);
           }}
         />
-        <Button
-          type="submit"
-          variant="quiet"
-          className="justify-self-start"
-          disabled={busy || name.trim() === "" || name.trim() === instance.name}
-          aria-busy={busy || undefined}
-        >
-          {copy.instances.rename}
-        </Button>
-        <Said tone={said === "failed" ? "danger" : "ink"}>
-          {said === "renamed" ? copy.instances.renamed : said === "failed" ? copy.instances.failed : null}
-        </Said>
+        <div className="grid gap-2">
+          <Button
+            type="submit"
+            variant="quiet"
+            className="justify-self-start"
+            disabled={busy || name.trim() === "" || name.trim() === instance.name}
+            aria-busy={busy || undefined}
+          >
+            {copy.instances.rename}
+          </Button>
+          <Said tone={said === "failed" ? "danger" : "ink"}>
+            {said === "renamed" ? copy.instances.renamed : said === "failed" ? copy.instances.failed : null}
+          </Said>
+        </div>
       </form>
     </Section>
   );

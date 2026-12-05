@@ -1,7 +1,8 @@
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { api } from "./lib/api";
 import { LoginPage, SetupPage } from "./features/auth";
 import { BoardPage } from "./features/board";
+import { AddInstancePage, InstancePage, InstancesPage, loadInstance, loadInstances } from "./features/instances";
 
 /**
  * The server gates every page before sending HTML (apps/server/src/features/web-app/pages.ts). These checks repeat
@@ -38,20 +39,68 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+/** Every signed-in page: no session sends the browser to the login page. */
+async function signedIn(): Promise<{ username: string }> {
+  const me = await api.me.$get();
+  if (!me.ok) throw redirect({ to: "/login" });
+  const { username } = await me.json();
+  return { username };
+}
+
 const boardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  beforeLoad: async () => {
-    const me = await api.me.$get();
-    if (!me.ok) throw redirect({ to: "/login" });
-    const { username } = await me.json();
-    return { username };
-  },
+  beforeLoad: signedIn,
   component: BoardPage,
 });
 
+const instancesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/instances",
+  beforeLoad: signedIn,
+  loader: () => loadInstances(),
+  component: function Instances() {
+    const { username } = instancesRoute.useRouteContext();
+    return <InstancesPage username={username} instances={instancesRoute.useLoaderData()} />;
+  },
+});
+
+const addInstanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/instances/new",
+  beforeLoad: signedIn,
+  component: function AddInstance() {
+    const { username } = addInstanceRoute.useRouteContext();
+    const navigate = useNavigate();
+    return (
+      <AddInstancePage
+        username={username}
+        onSaved={(instance) => void navigate({ to: "/instances/$id", params: { id: instance.id } })}
+      />
+    );
+  },
+});
+
+const instanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/instances/$id",
+  beforeLoad: signedIn,
+  loader: ({ params }) => loadInstance(params.id),
+  component: function Instance() {
+    const { username } = instanceRoute.useRouteContext();
+    const navigate = useNavigate();
+    return (
+      <InstancePage
+        username={username}
+        instance={instanceRoute.useLoaderData()}
+        onDeleted={() => void navigate({ to: "/instances", replace: true })}
+      />
+    );
+  },
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([boardRoute, loginRoute, setupRoute]),
+  routeTree: rootRoute.addChildren([boardRoute, instancesRoute, addInstanceRoute, instanceRoute, loginRoute, setupRoute]),
   defaultPreload: false,
 });
 

@@ -60,7 +60,7 @@ function AlertDialogDescription({ className, ...props }: AlertDialogPrimitive.De
 
 /** The dialog's buttons, right-aligned: Cancel first, the destructive one last. */
 function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="alert-dialog-footer" className={cn("mt-2 flex justify-end gap-3", className)} {...props} />;
+  return <div data-slot="alert-dialog-footer" className={cn("flex justify-end gap-3", className)} {...props} />;
 }
 
 export {

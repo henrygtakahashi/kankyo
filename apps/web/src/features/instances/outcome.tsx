@@ -1,5 +1,6 @@
 import type { AppKey, ConnectionOutcome, ConnectionResult } from "@kankyo/core";
 import { appName } from "@kankyo/core";
+import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StatusGlyph, type GlyphShape } from "../../components/status-glyph";
@@ -53,6 +54,25 @@ export function fingerprintOf(outcome: ConnectionOutcome | undefined): string | 
   return outcome && "fingerprint" in outcome ? outcome.fingerprint : undefined;
 }
 
+/** A fingerprint in mono that wraps only between hex pairs, so no pair is ever split. */
+export function Fingerprint({ value, className }: { value: string; className?: string }) {
+  const pairs = value.split(":");
+  return (
+    <span className={cn("block font-mono text-meta leading-[1.6]", className)}>
+      {pairs.map((pair, i) => (
+        <Fragment key={i}>
+          {pair}
+          {i < pairs.length - 1 ? (
+            <>
+              :<wbr />
+            </>
+          ) : null}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 /**
  * A certificate's SHA-256 fingerprint, in mono so it can be compared pair by pair with the one
  * on the server, and the button that trusts (pins) it (ADR-0009).
@@ -70,7 +90,7 @@ export function CertificateToTrust({
     <div className="grid gap-3 rounded-sm border border-rule bg-ground p-3">
       <div className="grid gap-1">
         <p className="text-label text-muted">{copy.instances.fingerprintLabel}</p>
-        <p className="font-mono text-meta leading-[1.6] break-all text-ink">{fingerprint}</p>
+        <Fingerprint value={fingerprint} className="text-ink" />
       </div>
       <Button
         type="button"

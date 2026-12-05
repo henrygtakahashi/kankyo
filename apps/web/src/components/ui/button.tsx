@@ -17,12 +17,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /** The one main action of a form: full width, brass. */
-        primary:
+        /** The one main action of a form: full width, brass. Unavailable: dashed, like an Action. */
+        primary: [
           "min-h-10 w-full bg-brass px-4 text-body font-semibold text-on-brass aria-busy:bg-brass-busy hover:not-disabled:bg-brass-hover",
+          "disabled:not-aria-busy:border-dashed disabled:not-aria-busy:border-faint disabled:not-aria-busy:bg-transparent disabled:not-aria-busy:text-muted",
+        ],
         /** A secondary control in a bar, such as Log out. */
         quiet:
-          "min-h-8 border-rule bg-transparent px-3 text-label font-medium text-ink hover:not-disabled:border-faint hover:not-disabled:bg-brass-wash",
+          "min-h-8 border-rule bg-transparent px-3 text-label font-medium text-ink disabled:text-muted hover:not-disabled:border-faint hover:not-disabled:bg-brass-wash",
         /** What can't be undone, such as deleting an Instance: outlined in the danger tone. */
         danger:
           "min-h-8 border-danger bg-transparent px-3 text-label font-medium text-danger hover:not-disabled:bg-danger-wash",

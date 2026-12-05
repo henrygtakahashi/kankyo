@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { UiProviders } from "../../src/providers";
 import { LogOutEverywhere } from "../../src/features/auth";
 import { ThemeSwitch } from "../../src/components/theme-switch";
@@ -39,7 +40,11 @@ function Gallery() {
       <section aria-label="Buttons" className="flex flex-wrap items-center gap-3">
         <Button>Primary</Button>
         <Button aria-busy="true">Primary busy</Button>
+        <Button disabled>Primary disabled</Button>
         <Button variant="quiet">Quiet</Button>
+        <Button variant="quiet" disabled>
+          Quiet disabled
+        </Button>
         <Button variant="link">Link</Button>
         <Button variant="action">Action</Button>
         <Button variant="action" disabled>
@@ -67,6 +72,10 @@ function Gallery() {
       <Card render={<article />} aria-label="A card as an article" className="p-4">
         An article card
       </Card>
+      <section aria-label="Switches" className="flex items-center gap-3">
+        <Switch aria-label="Allow Actions" />
+        <Switch aria-label="Switch disabled" defaultChecked disabled />
+      </section>
       <ThemeSwitch />
       <LogOutEverywhere endOthers={() => Promise.resolve(2)} />
       {/* Opened and closed by the test, so it runs with its scroll lock and focus trap active. */}

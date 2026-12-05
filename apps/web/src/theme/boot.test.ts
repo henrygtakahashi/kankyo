@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { runInThisContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const web = join(process.cwd(), "apps/web");
@@ -8,7 +9,7 @@ const bootScript = readFileSync(join(web, "public/theme.js"), "utf8");
 
 /** Runs the boot script the way the browser does: as a classic script, before the app. */
 function boot() {
-  new Function(bootScript)();
+  runInThisContext(bootScript);
   return document.documentElement.getAttribute("data-theme");
 }
 

@@ -25,7 +25,7 @@ const kankyo = createKankyo({
   clock: systemClock,
   logger,
   // Behind Caddy: KANKYO_ORIGIN=https://kankyo.home.arpa and KANKYO_TRUSTED_PROXIES=<Caddy's
-  // address or the proxy network's range> (docs/deployment.md).
+  // fixed address on the proxy network> (docs/deployment.md).
   origin: env.KANKYO_ORIGIN ?? `http://localhost:${port}`,
   trustedProxies: (env.KANKYO_TRUSTED_PROXIES ?? "").split(",").map((s) => s.trim()).filter(Boolean),
 });

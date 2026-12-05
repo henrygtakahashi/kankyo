@@ -12,7 +12,7 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 01 | First run and login (`01-scaffold-first-run-and-login.md`) | done, merged |
 | 02 | Theme switch (`02-theme-switch.md`) | done, merged |
 | 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | done, merged |
-| 04 | Session hardening (`04-session-hardening.md`) | done, merged (Caddy check by hand pending) |
+| 04 | Session hardening (`04-session-hardening.md`) | done, merged (by hand, pending: login through Caddy from another device, and the trusted-proxy check in `docs/deployment.md`: Caddy at a fixed address that is the only value of `KANKYO_TRUSTED_PROXIES`, and no other container on `proxy` reaching Kankyō directly) |
 | 05 | Replace Radix with Base UI under the CSP (`05-replace-radix-with-base-ui.md`) | not started, NEXT (waits for the owner's go) |
 | 06 | Add a Pi-hole Instance with the connection test (`06-add-a-pi-hole-instance-with-connection-test.md`) | not started |
 | 07 | Default Widget with live Data points (`07-default-widget-with-live-data-points.md`) | not started |

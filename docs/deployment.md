@@ -8,7 +8,15 @@ Set these on the container, or login fails or rate limiting sees every client as
 
 - `HOST=0.0.0.0`, so Caddy can reach Kankyō on the `proxy` network.
 - `KANKYO_ORIGIN=https://kankyo.home.arpa` (the private name). State-changing requests from any other origin are refused (`403 cross_origin`). The default, `http://localhost:<PORT>`, is for development.
-- `KANKYO_TRUSTED_PROXIES`: Caddy's address on the `proxy` network, or the network's range, comma-separated (for example `172.20.0.0/16`). Only requests from these addresses have their `X-Forwarded-For` used as the client address for login rate limiting; from anywhere else the header is ignored. Pin the `proxy` network's subnet so this stays true.
+- `KANKYO_TRUSTED_PROXIES`: Caddy's address on the `proxy` network (see below). Only requests from these addresses have their `X-Forwarded-For` used as the client address for login rate limiting; from anywhere else the header is ignored.
+
+### Setting `KANKYO_TRUSTED_PROXIES` safely
+
+Whatever sends requests from a trusted address can name any client address it likes, so trust exactly Caddy and nothing else:
+
+- **Give the Caddy container a fixed address** on the `proxy` network, and trust that one address. In Compose: give the `proxy` network a fixed `subnet`, set `ipv4_address` on Caddy's service (for example `172.20.0.2`), and set `KANKYO_TRUSTED_PROXIES=172.20.0.2`. Without a fixed address, Docker can hand Caddy's address to another container after a restart.
+- **If a fixed address isn't possible, use the narrowest range that contains only Caddy** (a `/32` is one address). Never trust the whole network's range (such as `172.20.0.0/16`) while other containers are on it: each of them could then forge `X-Forwarded-For` and escape the login limit.
+- **No other container on the `proxy` network may send requests to Kankyō directly.** Its port is reachable by name from every container on that network. Keep only Caddy and Kankyō on it, or put Kankyō and Caddy on a network of their own. A container that reaches Kankyō directly from an untrusted address is limited by its own address, but it bypasses Caddy's `remote_ip` filter.
 
 Login is rate-limited per client address: 10 failed logins in 15 minutes refuse that address until the oldest failure is 15 minutes old.
 
@@ -43,6 +51,7 @@ Run these after setup and after any change to Caddy, WireGuard or the router.
 - [ ] **Name resolves through the tunnel:** on the Mac and the phone, off the home Wi-Fi (for example on mobile data) with WireGuard on, the private name resolves to the Caddy host. On the Mac: `dig kankyo.home.arpa`. On the phone: open `https://kankyo.home.arpa`. If it doesn't resolve, check the `DNS =` line of that device's WireGuard config.
 - [ ] **Caddy sees real client addresses:** Caddy's access log shows the device's LAN or WireGuard address, not a Docker gateway or the WireGuard server's address. If Docker's userland proxy or WireGuard NAT (masquerade) hides the real address, the `remote_ip` matcher and Kankyō's login rate limiting both see the wrong address.
 - [ ] **Allowed sources work:** the PC on the LAN, and the Mac and the phone through WireGuard, each reach the login page with no certificate warning, and signing in works from each (ticket 04).
+- [ ] **Only Caddy is trusted, and only Caddy reaches Kankyō:** `docker network inspect proxy` shows Caddy at the fixed address set in `KANKYO_TRUSTED_PROXIES`, and that value is that single address (or a range containing only Caddy). Every other container on the network is one you expect, and none of them sends requests to Kankyō: from one of them, `wget -qO- http://kankyo:3000/login` either can't connect (Kankyō is on a network only Caddy shares) or the container is removed from `proxy`.
 - [ ] **Rate limiting sees each device:** a few wrong passwords from the phone, then a correct sign-in from the PC, works. If the PC is refused too, Kankyō sees Caddy's address instead of the devices': check `KANKYO_TRUSTED_PROXIES`.
 - [ ] **Everything else is refused:** a request from a source outside both subnets is refused by Caddy. Test it with a temporary `remote_ip` that excludes one device.
 - [ ] **No route from the internet:** with WireGuard off and off the home network, the name doesn't resolve and the home IP has no open port 443.

@@ -51,12 +51,20 @@ export function setupRoutes(ctx: AppContext) {
 /** Login and logout. Logout is a separate route because it needs a session. */
 export function loginRoutes(ctx: AppContext) {
   return new Hono().post("/", validJson(loginRequestSchema), async (c) => {
+    const address = ctx.clientAddress(c);
+    const wait = ctx.loginLimiter.retryAfter(address);
+    if (wait > 0) {
+      ctx.logger.warn("login: rate limited", { retryAfterSeconds: wait });
+      c.header("Retry-After", String(wait));
+      return c.json(apiError("rate_limited"), 429);
+    }
     const { username, password } = c.req.valid("json");
     const user = ctx.db.prepare("SELECT id, password_hash FROM users WHERE username = ?").get(username) as
       | { id: string; password_hash: string }
       | undefined;
     const ok = user ? await verifyPassword(password, user.password_hash) : (await burnPasswordCheck(password), false);
     if (!user || !ok) {
+      ctx.loginLimiter.recordFailure(address);
       ctx.logger.warn("login: refused");
       return c.json(apiError("invalid_credentials"), 401);
     }

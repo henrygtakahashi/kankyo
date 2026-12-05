@@ -52,15 +52,32 @@ export interface Harness {
   responses: { status: number; headers: Headers; body: string }[];
   /** Stops the server and starts a new one on the same database and keys. */
   restart: () => void;
-  /** A fresh browser: same server, empty cookie jar. */
-  newBrowser: () => Pick<Harness, "client" | "request">;
+  /** A fresh browser: same server, empty cookie jar. `address` is the TCP peer it connects from. */
+  newBrowser: (options?: BrowserOptions) => Pick<Harness, "client" | "request">;
   close: () => Promise<void>;
 }
 
 /** Marks the stand-in for the built web app's index.html. */
 export const WEB_APP_MARKER = "<!-- kankyo web app -->";
 
-export async function startKankyo(): Promise<Harness> {
+export interface BrowserOptions {
+  /** The address the server sees the connection come from. Default 127.0.0.1. */
+  address?: string;
+  /** Headers added to every request, such as a forwarded header set by a proxy. */
+  headers?: Record<string, string>;
+  /** Like a browser, send ORIGIN on state-changing requests unless one is given. Default true. */
+  sendOrigin?: boolean;
+}
+
+export interface KankyoOptions {
+  /** Addresses or CIDR ranges of the reverse proxy whose forwarded header is trusted. */
+  trustedProxies?: string[];
+}
+
+/** The origin the test server expects state-changing requests to come from. */
+export const ORIGIN = "http://localhost";
+
+export async function startKankyo(options: KankyoOptions = {}): Promise<Harness> {
   const dir = await mkdtemp(join(tmpdir(), "kankyo-test-"));
   const webRoot = join(dir, "web");
   await mkdir(join(webRoot, "assets"), { recursive: true });
@@ -80,20 +97,25 @@ export async function startKankyo(): Promise<Harness> {
       webRoot,
       clock,
       logger: createLogger((line) => logs.push(line)),
+      origin: ORIGIN,
+      trustedProxies: options.trustedProxies ?? [],
     });
   };
   let kankyo = boot();
 
-  const browser = () => {
+  const browser = ({ address = "127.0.0.1", headers = {}, sendOrigin = true }: BrowserOptions = {}) => {
     const jar = new CookieJar();
     const fetchThroughJar = async (input: string | URL | Request, init?: RequestInit) => {
       const req = new Request(input, init);
       const cookie = jar.header();
       if (cookie) req.headers.set("cookie", cookie);
-      if (!req.headers.has("origin") && req.method !== "GET" && req.method !== "HEAD") {
-        req.headers.set("origin", "http://localhost");
+      for (const [name, value] of Object.entries(headers)) if (!req.headers.has(name)) req.headers.set(name, value);
+      if (sendOrigin && !req.headers.has("origin") && req.method !== "GET" && req.method !== "HEAD") {
+        req.headers.set("origin", ORIGIN);
       }
-      const res = await kankyo.app.request(req);
+      // What @hono/node-server hands the app: the incoming socket, here with a chosen peer address.
+      const env = { incoming: { socket: { remoteAddress: address } } };
+      const res = await kankyo.app.request(req, undefined, env);
       jar.store(res.headers.getSetCookie());
       const body = await res.clone().text();
       responses.push({ status: res.status, headers: res.headers, body });

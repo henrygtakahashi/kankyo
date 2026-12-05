@@ -38,6 +38,8 @@ export const copy = {
     passwordLabel: "Password",
     submit: "Sign in",
     submitting: "Signing in…",
+    rateLimited: (minutes: number) =>
+      `Too many failed sign-ins from this device. Try again in ${minutes === 1 ? "1 minute" : `${minutes} minutes`}.`,
   },
 
   board: {
@@ -51,10 +53,18 @@ export const copy = {
     emptyBody: "Widgets appear here once an Instance is added.",
   },
 
+  sessions: {
+    logOutEverywhere: "Log out everywhere",
+    ended: (n: number) =>
+      n === 0 ? "No other sessions." : n === 1 ? "Logged out 1 other session." : `Logged out ${n} other sessions.`,
+    failed: "Couldn’t log out the other sessions. Try again.",
+  },
+
   errors: {
     invalid_setup_code: "That code doesn’t match. Use the code from Kankyō’s most recent start.",
     setup_closed: "Setup is already done. Sign in instead.",
     invalid_credentials: "Wrong username or password.",
+    rate_limited: "Too many failed sign-ins from this device. Try again in a few minutes.",
     password_too_short: `The password needs at least ${PASSWORD_MIN_LENGTH} characters.`,
     passwords_differ: "The passwords don’t match.",
     invalid_request: "Something in the form isn’t valid. Check each field.",

@@ -33,7 +33,11 @@ export function createSession(ctx: AppContext, userId: string, userAgent: string
   return token;
 }
 
-export function findSession(ctx: AppContext, token: string): Session | undefined {
+/**
+ * Finds a live session and counts this as use: its expiry slides to now + 30 days, capped at
+ * 90 days after login (spec: session tokens). An expired session is never found again.
+ */
+export function useSession(ctx: AppContext, token: string): Session | undefined {
   const now = unixSeconds(ctx.clock);
   const row = ctx.db
     .prepare(
@@ -42,11 +46,21 @@ export function findSession(ctx: AppContext, token: string): Session | undefined
         WHERE s.token_hash = ? AND s.expires_at > ? AND s.created_at + ? > ?`,
     )
     .get(hashToken(token), now, SESSION_ABSOLUTE_SECONDS, now) as Session | undefined;
-  return row ? { ...row } : undefined;
+  if (!row) return undefined;
+  ctx.db
+    .prepare("UPDATE sessions SET expires_at = MIN(? + ?, created_at + ?) WHERE id = ?")
+    .run(now, SESSION_IDLE_SECONDS, SESSION_ABSOLUTE_SECONDS, row.id);
+  return { ...row };
 }
 
 export function deleteSession(ctx: AppContext, id: string): void {
   ctx.db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
+}
+
+/** "Log out everywhere": ends the owner's other sessions, the recovery path for a lost device. */
+export function deleteOtherSessions(ctx: AppContext, current: Session): number {
+  const result = ctx.db.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").run(current.userId, current.id);
+  return Number(result.changes);
 }
 
 export function setSessionCookie(c: Context, token: string): void {
@@ -55,7 +69,8 @@ export function setSessionCookie(c: Context, token: string): void {
     secure: true,
     sameSite: "Strict",
     path: "/",
-    maxAge: SESSION_IDLE_SECONDS,
+    // The browser keeps it for the 90-day cap; the server ends it earlier when it goes unused.
+    maxAge: SESSION_ABSOLUTE_SECONDS,
   });
 }
 
@@ -65,7 +80,7 @@ export function clearSessionCookie(c: Context): void {
 
 export function currentSession(ctx: AppContext, c: Context): Session | undefined {
   const token = getCookie(c, SESSION_COOKIE);
-  return token ? findSession(ctx, token) : undefined;
+  return token ? useSession(ctx, token) : undefined;
 }
 
 export type SessionEnv = { Variables: { session: Session } };

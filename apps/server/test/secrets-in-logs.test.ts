@@ -35,6 +35,28 @@ describe("the password in the logs", () => {
   });
 });
 
+describe("log out everywhere in the logs", () => {
+  it("records how many sessions ended and the device, never a token or cookie value", async () => {
+    const code = setupCodeFrom(kankyo.bootLogs())!;
+    await kankyo.client.api.setup.$post({ json: { code, username: "owner", password } });
+    const tokens: string[] = [];
+    const phone = kankyo.newBrowser();
+    for (const browser of [phone, kankyo.newBrowser(), kankyo]) {
+      const res = await browser.client.api.login.$post({ json: { username: "owner", password } });
+      tokens.push(res.headers.getSetCookie()[0]!.split(";")[0]!.split("=")[1]!);
+    }
+
+    await kankyo.client.api.sessions.others.$delete();
+
+    const line = kankyo.logs.find((l) => l.includes("log out everywhere"));
+    expect(line).toBeDefined();
+    expect(JSON.parse(line!.slice(line!.indexOf("{")))).toMatchObject({ ended: 2, device: "web" });
+    const log = kankyo.logs.join("\n");
+    for (const token of tokens) expect(log).not.toContain(token);
+    expect(log).not.toContain("kankyo_session=");
+  });
+});
+
 describe("the logger", () => {
   it("masks any field that could carry a secret, however deep, and keeps the rest", () => {
     const lines: string[] = [];

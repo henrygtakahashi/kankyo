@@ -44,3 +44,9 @@ None injects `<style>` elements, uses `dangerouslySetInnerHTML`, `eval` or `new 
 - **Toggle Group** sets a CSS variable through a `style` prop. That is allowed (CSSOM), but the Radio Group is used for the theme switch instead.
 
 **Development only:** the Vite dev server injects CSS through `<style>` elements for hot reload. The CSP is set by Kankyō's server on the built app, so development is unaffected and the built app carries none of them.
+
+## Result in ticket 04
+
+The CSP shipped as planned, with `style-src 'self'` and no `'unsafe-inline'` or `'unsafe-eval'` anywhere (`apps/server/src/security-headers.ts`). Every screen and every Board preview state was loaded in Firefox under the real headers, with no CSP violation. Two changes were needed, neither of which weakens the policy:
+- **Vite no longer inlines small assets** (`assetsInlineLimit: 0`). One font file had been inlined as a `data:` URI, which `font-src 'self'` blocks.
+- **Zod runs jitless.** Zod 4 probes for eval with `Function("")` once per page load and falls back when it's refused, but the browser still reports the refusal as a violation. `@kankyo/core` sets `jitless` before any schema exists.

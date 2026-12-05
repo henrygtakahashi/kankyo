@@ -84,3 +84,78 @@ describe("login", () => {
     expect((await kankyo.client.api.me.$get()).status).toBe(200);
   });
 });
+
+const DAY_MS = 86_400_000;
+
+describe("session lifetime", () => {
+  it("slides: a session used within 30 days stays alive past 30 days after login", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+
+    kankyo.clock.advance(29 * DAY_MS);
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+    kankyo.clock.advance(29 * DAY_MS);
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+  });
+
+  it("ends 30 days after its last use", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+    kankyo.clock.advance(10 * DAY_MS);
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+
+    kankyo.clock.advance(30 * DAY_MS - 1000);
+    kankyo.clock.advance(30 * DAY_MS + 1000);
+    expect((await kankyo.client.api.me.$get()).status).toBe(401);
+  });
+
+  it("ends 90 days after login, however active it is", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+    for (let day = 1; day < 90; day++) {
+      kankyo.clock.advance(DAY_MS);
+      expect((await kankyo.client.api.me.$get()).status, `day ${day}`).toBe(200);
+    }
+    kankyo.clock.advance(DAY_MS);
+    expect((await kankyo.client.api.me.$get()).status).toBe(401);
+  });
+
+  it("a page load counts as use", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+    kankyo.clock.advance(20 * DAY_MS);
+    expect((await kankyo.request("/")).status).toBe(200);
+    kankyo.clock.advance(20 * DAY_MS);
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+  });
+
+  it("keeps the cookie for the 90-day cap, so the server alone decides when a session ends", async () => {
+    const res = await kankyo.client.api.login.$post({ json: owner });
+    expect(sessionCookie(res)!.attributes).toContain(`max-age=${90 * 86400}`);
+  });
+});
+
+describe("log out everywhere", () => {
+  it("ends every other session and keeps the current one", async () => {
+    const phone = kankyo.newBrowser();
+    const laptop = kankyo.newBrowser();
+    await kankyo.client.api.login.$post({ json: owner });
+    await phone.client.api.login.$post({ json: owner });
+    await laptop.client.api.login.$post({ json: owner });
+
+    const res = await kankyo.client.api.sessions.others.$delete();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ended: 2 });
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+    expect((await phone.client.api.me.$get()).status).toBe(401);
+    expect((await laptop.client.api.me.$get()).status).toBe(401);
+  });
+
+  it("ends nothing when this is the only session", async () => {
+    await kankyo.client.api.login.$post({ json: owner });
+    const res = await kankyo.client.api.sessions.others.$delete();
+    expect(await res.json()).toEqual({ ended: 0 });
+    expect((await kankyo.client.api.me.$get()).status).toBe(200);
+  });
+
+  it("needs a session", async () => {
+    expect((await kankyo.client.api.sessions.others.$delete()).status).toBe(401);
+  });
+});

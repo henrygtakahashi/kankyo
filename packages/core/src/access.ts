@@ -1,3 +1,4 @@
+import "./zod-config.js";
 import { z } from "zod";
 
 /** Shared between the first-run screen, the login form and the server (ADR-0005, ADR-0006). */
@@ -30,4 +31,6 @@ export type AccessError =
   | "invalid_setup_code"
   | "setup_closed"
   | "invalid_credentials"
+  | "rate_limited"
+  | "cross_origin"
   | "unauthenticated";

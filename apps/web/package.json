@@ -9,12 +9,14 @@
   },
   "devDependencies": {
     "@kankyo/server": "*",
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.14",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
     "vite": "8.4.1"
   },
   "dependencies": {
@@ -22,8 +24,12 @@
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
     "@kankyo/core": "*",
     "@tanstack/react-router": "1.170.46",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "hono": "4.13.23",
+    "radix-ui": "1.8.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
   }
 }

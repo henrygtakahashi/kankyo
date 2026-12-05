@@ -1,0 +1,153 @@
+/*
+ * Kankyō's one stylesheet: Tailwind v4, with DESIGN.md's tokens mapped into @theme (ADR-0014).
+ * A token changes in DESIGN.md first, then here. Components use these names, never raw values.
+ *
+ * Spacing: DESIGN.md's steps are multiples of Tailwind's 4px unit, so its scale is Tailwind's:
+ * step 1 = 1 (4px), 2 = 2 (8px), 3 = 3 (12px), 4 = 4 (16px), 5 = 6 (24px), 6 = 8 (32px), 7 = 12 (48px).
+ */
+@import "tailwindcss";
+
+/*
+ * Dark: forced with data-theme="dark" on <html>, or the device prefers dark and the owner hasn't
+ * forced light (System). public/theme.js sets data-theme before first paint.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Kankyō's breakpoints, inclusive like the layout rules in DESIGN.md. */
+@custom-variant mid (@media (max-width: 64rem));
+@custom-variant narrow (@media (max-width: 40rem));
+
+/* Hover only where a fine pointer can hover: no sticky hover after a tap. */
+@custom-variant hover (&:hover { @media (hover: hover) and (pointer: fine) { @slot; } });
+
+/* The colour values live on :root (below), so the dark variant can switch them in one place. */
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-brass: var(--brass);
+  --color-on-brass: var(--on-brass);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-paused: var(--paused);
+  --color-brass-wash: color-mix(in oklab, var(--brass) 10%, transparent);
+  --color-danger-wash: color-mix(in oklab, var(--danger) 8%, var(--raised));
+  --color-brass-busy: color-mix(in oklab, var(--brass) 82%, var(--ground));
+  --color-brass-hover: color-mix(in oklab, var(--brass) 88%, var(--ink));
+  --color-preview-chosen: color-mix(in oklab, var(--ground) 22%, transparent);
+}
+
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-*: initial;
+  --text-meta: 0.6875rem; /* 11: mono labels and timestamps; Martian Mono runs wide */
+  --text-label: 0.8125rem; /* 13 */
+  --text-body: 0.9375rem; /* 15 */
+  --text-heading: 1.125rem; /* 18 */
+  --text-title: 1.5rem; /* 24: page titles */
+  --text-reading: 1.5rem; /* 24: readings, in mono */
+
+  --radius-sm: 3px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root {
+  color-scheme: light dark;
+  --ground: #f1eee8;
+  --raised: #faf8f4;
+  --ink: #1e1b17;
+  --muted: #625a50; /* text: 5.8:1 on ground */
+  --faint: #8c8378; /* ticks and control borders only: 3.2:1, never text */
+  --rule: #d8d2c8;
+  --brass: #8a5a12;
+  --on-brass: #ffffff;
+  --danger: #a8322a;
+  --ok: #3f6b35;
+  --paused: #a3440f; /* paused blocking: persimmon, 5.8:1 on raised */
+
+  @variant dark {
+    color-scheme: dark;
+    --ground: #141210;
+    --raised: #1c1916;
+    --ink: #ece5da;
+    --muted: #ada395;
+    --faint: #857c70;
+    --rule: #342f29;
+    --brass: #d9a34a;
+    --on-brass: #1a1408;
+    --danger: #f08a7e;
+    --ok: #93c47d;
+    --paused: #f0975a;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font: 400 var(--text-body) / 1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-brass);
+    accent-color: var(--color-brass);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-brass) 22%, transparent);
+    color: var(--color-ink);
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+}
+
+/* Measurements and labels in mono: tabular, slashed zero. */
+@utility mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* A tick scale: --ticks divisions in --tick-color over a baseline. Ticks only ever measure data. */
+@utility scale-ticks {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--tick-color, var(--color-faint)) 0 1px,
+    transparent 1px calc(100% / var(--ticks, 10))
+  );
+  background-size: 100% 60%;
+  background-position: bottom left;
+  background-repeat: no-repeat;
+}
+
+/* Stale data overrunning the age line. */
+@utility stale-hatch {
+  background: repeating-linear-gradient(-45deg, var(--color-danger) 0 1px, transparent 1px 4px);
+}

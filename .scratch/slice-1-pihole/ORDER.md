@@ -1,5 +1,7 @@
 # Slice 1 ticket order
 
+Renumbered 2026-12-05, old -> new: 05 -> 06, 06 -> 07, 07 -> 08, 08 -> 09, 09 -> 10, for the new ticket 05 (Replace Radix with Base UI), approved by the owner. 00 to 04 kept their numbers. Commit messages from before this date use the old numbers.
+
 Renumbered 2026-12-04, old -> new: 08 -> 02, 09 -> 03, 02 -> 04, 03 -> 05, 04 -> 06, 05 -> 07, 06 -> 08, 07 -> 09. 00 and 01 kept their numbers. Commit messages from before that date use the old numbers.
 
 Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only when every ticket above it is done and merged into `main`. Changing the order, skipping, splitting or merging tickets needs the owner's explicit approval.
@@ -11,8 +13,9 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 02 | Theme switch (`02-theme-switch.md`) | done, merged |
 | 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | done, merged |
 | 04 | Session hardening (`04-session-hardening.md`) | done, merged (Caddy check by hand pending) |
-| 05 | Add a Pi-hole Instance with the connection test (`05-add-a-pi-hole-instance-with-connection-test.md`) | not started, NEXT |
-| 06 | Default Widget with live Data points (`06-default-widget-with-live-data-points.md`) | not started |
-| 07 | Failure states and stale Capabilities (`07-failure-states-and-stale-capabilities.md`) | not started |
-| 08 | Pause/Resume with Audit entries (`08-pause-resume-with-audit-entries.md`) | not started |
-| 09 | UI critique and polish (`09-ui-critique-and-polish.md`) | not started |
+| 05 | Replace Radix with Base UI under the CSP (`05-replace-radix-with-base-ui.md`) | not started, NEXT (waits for the owner's go) |
+| 06 | Add a Pi-hole Instance with the connection test (`06-add-a-pi-hole-instance-with-connection-test.md`) | not started |
+| 07 | Default Widget with live Data points (`07-default-widget-with-live-data-points.md`) | not started |
+| 08 | Failure states and stale Capabilities (`08-failure-states-and-stale-capabilities.md`) | not started |
+| 09 | Pause/Resume with Audit entries (`09-pause-resume-with-audit-entries.md`) | not started |
+| 10 | UI critique and polish (`10-ui-critique-and-polish.md`) | not started |

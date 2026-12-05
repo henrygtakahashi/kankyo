@@ -1,6 +1,6 @@
 /**
  * Provisional shape of what the Board shows, used by the design preview. The real Board
- * response is defined in @kankyo/core by slice 1 ticket 06; this mirrors the spec's intent.
+ * response is defined in @kankyo/core by slice 1 ticket 07; this mirrors the spec's intent.
  */
 
 export type Status = "ok" | "down" | "auth_error" | "unknown";

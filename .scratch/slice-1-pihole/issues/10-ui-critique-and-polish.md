@@ -1,10 +1,10 @@
-# 09: UI critique and polish
+# 10: UI critique and polish
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
 **What to build:** a critique and polish pass over every slice 1 screen (first run, login, Board, Instance setup and settings, activity page), using Impeccable with Playwright MCP, against the design context from ticket 00. The checks below are manual and recorded here; they aren't automated tests.
 
-**Blocked by:** 00, 04, 08
+**Blocked by:** 00, 04, 09
 
 **Status:** ready-for-agent
 

@@ -1,4 +1,4 @@
-# 05: Add a Pi-hole Instance with the connection test
+# 06: Add a Pi-hole Instance with the connection test
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
@@ -10,7 +10,7 @@
 
 This ticket sets up the fake Pi-hole (a real localhost HTTP server replaying recorded, scrubbed responses, recording every request, and scriptable to fail) and the Seam 1 **secrets check**, which later tickets extend.
 
-**Blocked by:** 00, 01
+**Blocked by:** 00, 01, 05
 
 **Status:** ready-for-agent
 

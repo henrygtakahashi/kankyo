@@ -1,4 +1,4 @@
-# 06: Default Widget with live Data points
+# 07: Default Widget with live Data points
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
@@ -6,7 +6,7 @@
 
 This introduces the Capability declaration in the shared core (ADR-0011): Data points with value kinds, Actions with Risk level and parameter schema, Displays, and the Default Widget selection. It also adds the Pi-hole Integration's three Data points, one SID per Instance (reused, renewed on expiry, logged out on shutdown), the poller, and the Snapshot saved in SQLite on every successful poll. The Board renders on a 12-column grid and stacks into a single column on narrow screens (ADR-0012).
 
-**Blocked by:** 00, 05
+**Blocked by:** 00, 06
 
 **Status:** ready-for-agent
 

@@ -1,4 +1,4 @@
-# 08: Pause/Resume with Audit entries
+# 09: Pause/Resume with Audit entries
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
@@ -8,7 +8,7 @@
 - **Audit:** every attempt becomes an Audit entry with plain-text copies of the username, the device (`web`), the App and the Instance name, plus the parameters and result. A request for an Instance with Actions switched off is refused and audited as `denied`. A read-only activity page lists recent entries. A daily cleanup job deletes entries older than 90 days.
 - **Minutes to seconds:** the conversion lives only in the Pause Action's definition.
 
-**Blocked by:** 00, 07
+**Blocked by:** 00, 08
 
 **Status:** ready-for-agent
 

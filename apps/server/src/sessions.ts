@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { apiError } from "./access.js";
-import type { AppContext } from "./app.js";
+import type { AppContext } from "./shared/context.js";
 import { unixSeconds } from "./clock.js";
 import { ulid } from "./ids.js";
 

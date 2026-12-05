@@ -1,26 +1,10 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { apiError, hasUser, loginRoutes, setupRoutes } from "./access.js";
-import type { Clock } from "./clock.js";
-import type { Database } from "./database.js";
-import type { Logger } from "./logger.js";
 import { pageRoutes } from "./pages.js";
-import type { LoginLimiter } from "./rate-limit.js";
 import { securityHeaders } from "./security-headers.js";
+import type { AppContext } from "./shared/context.js";
 import { clearSessionCookie, deleteOtherSessions, deleteSession, requireSession } from "./sessions.js";
-
-export interface AppContext {
-  db: Database;
-  clock: Clock;
-  logger: Logger;
-  /** The first-run setup code, held in memory only; null once used or when a user exists. */
-  setup: { code: string | null };
-  /** The address a request comes from, trusting forwarded headers only from the proxy. */
-  clientAddress: (c: Context) => string;
-  loginLimiter: LoginLimiter;
-  /** The one origin browsers use; state-changing requests from anywhere else are refused. */
-  origin: string;
-}
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 

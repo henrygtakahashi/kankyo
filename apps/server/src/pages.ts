@@ -3,7 +3,7 @@ import { extname, join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { hasUser } from "./access.js";
-import type { AppContext } from "./app.js";
+import type { AppContext } from "./shared/context.js";
 import { currentSession } from "./sessions.js";
 
 /**

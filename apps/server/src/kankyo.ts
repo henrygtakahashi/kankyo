@@ -1,5 +1,6 @@
 import { hasUser } from "./access.js";
-import { buildApp, type AppContext } from "./app.js";
+import { buildApp } from "./app.js";
+import type { AppContext } from "./shared/context.js";
 import { clientAddressResolver } from "./client-address.js";
 import type { Clock } from "./clock.js";
 import { openDatabase, schemaVersion } from "./database.js";

@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { loginRequestSchema, setupCodeSchema, setupRequestSchema, type AccessError } from "@kankyo/core";
 import { Hono } from "hono";
 import type { ZodType } from "zod";
-import type { AppContext } from "./app.js";
+import type { AppContext } from "./shared/context.js";
 import { unixSeconds } from "./clock.js";
 import { ulid } from "./ids.js";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./passwords.js";

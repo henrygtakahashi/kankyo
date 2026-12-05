@@ -16,8 +16,8 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | done, merged |
 | 04 | Session hardening (`04-session-hardening.md`) | done, merged (by hand, pending: login through Caddy from another device, and the trusted-proxy check in `docs/deployment.md`: Caddy at a fixed address that is the only value of `KANKYO_TRUSTED_PROXIES`, and no other container on `proxy` reaching Kankyō directly) |
 | 05 | Replace Radix with Base UI under the CSP (`05-replace-radix-with-base-ui.md`) | done, merged |
-| 06 | Refactor to kebab-case names and feature-based layout (`06-refactor-to-kebab-case-names-and-feature-based-layout.md`) | not started, NEXT (waits for the owner's go) |
-| 07 | Add a Pi-hole Instance with the connection test (`07-add-a-pi-hole-instance-with-connection-test.md`) | not started |
+| 06 | Refactor to kebab-case names and feature-based layout (`06-refactor-to-kebab-case-names-and-feature-based-layout.md`) | done, merged |
+| 07 | Add a Pi-hole Instance with the connection test (`07-add-a-pi-hole-instance-with-connection-test.md`) | not started, NEXT (waits for the owner's go) |
 | 08 | Default Widget with live Data points (`08-default-widget-with-live-data-points.md`) | not started |
 | 09 | Failure states and stale Capabilities (`09-failure-states-and-stale-capabilities.md`) | not started |
 | 10 | Pause/Resume with Audit entries (`10-pause-resume-with-audit-entries.md`) | not started |

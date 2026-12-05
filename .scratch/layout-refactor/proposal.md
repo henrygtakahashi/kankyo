@@ -1,6 +1,6 @@
 # Layout refactor proposal (ADR-0015)
 
-**Status:** approved by the owner on 2026-12-05, amended by their decisions 1 to 3 (below), as the scope of ticket 06 (`.scratch/slice-1-pihole/issues/06-refactor-to-kebab-case-names-and-feature-based-layout.md`). Not applied yet.
+**Status:** approved by the owner on 2026-12-05, amended by their decisions 1 to 3 (below), as the scope of ticket 06 (`.scratch/slice-1-pihole/issues/06-refactor-to-kebab-case-names-and-feature-based-layout.md`). Applied in ticket 06 on 2026-12-05; the ticket records where the result differs from this wording.
 
 **Owner's decisions (2026-12-05):**
 1. `ORDER.md` became `ticket-order.md` and `docs/INITIAL_CONTEXT.md` became `docs/initial-context.md`, with every reference updated. Done on `main` before ticket 06, so they are not part of it.

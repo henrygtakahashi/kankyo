@@ -1,0 +1,17 @@
+# Only what the image build needs goes into the build context. Secrets and local data never do.
+.git
+.env
+.env.*
+data
+keys
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+coverage
+.scratch
+.claude
+.agents
+.impeccable
+docs
+*.md
+!apps/**/*.md

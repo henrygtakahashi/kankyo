@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  // Everything in src, tests included, for editors, lint and typecheck. The build uses
+  // Everything in src and test, tests included, for editors, lint and typecheck. The build uses
   // tsconfig.build.json, which leaves tests out of dist (ADR-0015).
   "compilerOptions": { "noEmit": true, "types": ["node"] },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

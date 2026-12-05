@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { Board, PiholeWidget, ShellBar } from "../src/features/board";
 import { UiProviders } from "../src/providers";
 import type { Blocking, PiholeWidgetView, Status } from "../src/features/board";
-import { SampleWidget, type SampleWidgetView } from "./SampleWidget";
+import { SampleWidget, type SampleWidgetView } from "./sample-widget";
 
 type Scenario = "ok" | "paused" | "down" | "auth_error" | "checking" | "empty" | "many";
 type Theme = "system" | "light" | "dark";

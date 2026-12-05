@@ -158,12 +158,18 @@ export function PiholeWidget({
   onPause,
   onResume,
   onRemove,
+  busy,
+  failure,
 }: {
   view: PiholeWidgetView;
   now: number;
+  /** The Action that is out: its button shows busy and none can be pressed until it answers. */
+  busy?: 5 | 15 | 30 | "resume" | undefined;
+  /** Why the last Action failed, in words; cleared by the next one that works. */
+  failure?: string | undefined;
   /** Removes a placeholder entry; without it, placeholders show no Remove. */
   onRemove?: (placeholder: Placeholder) => void;
-  /** Without both handlers the Widget shows no Actions (the Board gets them in ticket 10). */
+  /** Without both handlers the Widget shows no Actions. */
   onPause?: (minutes: 5 | 15 | 30) => void;
   onResume?: () => void;
 }) {
@@ -226,7 +232,8 @@ export function PiholeWidget({
                 key={m}
                 type="button"
                 variant="action"
-                disabled={!!blockedReason}
+                disabled={!!blockedReason || busy !== undefined}
+                aria-busy={busy === m || undefined}
                 aria-describedby={blockedReason ? reasonId : undefined}
                 onClick={() => onPause(m)}
               >
@@ -247,13 +254,23 @@ export function PiholeWidget({
             <Button
               type="button"
               variant="resume"
-              disabled={!!blockedReason}
+              disabled={!!blockedReason || busy !== undefined}
+              aria-busy={busy === "resume" || undefined}
               aria-describedby={blockedReason ? reasonId : undefined}
               onClick={onResume}
             >
               Resume
             </Button>
           </div>
+          {/* Always there, so a failure is announced when its words arrive. */}
+          <p role="status" className="flex basis-full items-baseline gap-[0.45em] text-label text-danger empty:hidden">
+            {failure ? (
+              <>
+                <StatusGlyph shape="triangle" />
+                {failure}
+              </>
+            ) : null}
+          </p>
           {blockedReason ? (
             <p id={reasonId} className="basis-full text-label text-muted">
               {blockedReason}

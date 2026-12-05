@@ -3,7 +3,7 @@ import type { BoardResponse, BoardWidget, StatusValue } from "@kankyo/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LiveBoard } from "./live-board";
+import { LiveBoard, type BoardActions } from "./live-board";
 
 afterEach(cleanup);
 
@@ -33,11 +33,21 @@ function widget(blocking: StatusValue, over: Partial<BoardWidget> = {}): BoardWi
 }
 
 function show(...widgets: BoardWidget[]) {
-  const onRemove = vi.fn();
-  const response: BoardResponse = { now: NOW, widgets };
-  render(<LiveBoard response={response} now={NOW} onRemove={onRemove} />);
-  return Object.assign(within(screen.getByRole("article", { name: "DNS" })), { onRemove });
+  return showWith({}, ...widgets);
 }
+
+/** Renders the Board with its Actions wired to a spy, and in the given pending and failed states. */
+function showWith(state: Partial<Omit<BoardActions, "run">>, ...widgets: BoardWidget[]) {
+  const onRemove = vi.fn();
+  const run = vi.fn<BoardActions["run"]>();
+  const response: BoardResponse = { now: NOW, widgets };
+  render(
+    <LiveBoard response={response} now={NOW} onRemove={onRemove} actions={{ run, pending: {}, failures: {}, ...state }} />,
+  );
+  return Object.assign(within(screen.getByRole("article", { name: "DNS" })), { onRemove, run });
+}
+
+const PAUSES = ["5 min", "15 min", "30 min"];
 
 const MIN = 60;
 /** A Widget whose last Snapshot is `age` seconds old, in the given Status. */
@@ -67,9 +77,39 @@ describe("the Board from the server's response", () => {
     expect(dns.getByText("updated 12 s ago")).toBeTruthy();
   });
 
-  it("offers no Action yet, even with Actions on: Pause and Resume arrive with their audit trail", () => {
+  it("offers Pause for 5, 15 and 30 minutes with Actions on, and sends the chosen one", async () => {
     const dns = show(widget({ value: "enabled" }));
+    const group = dns.getByRole("group", { name: "Pause blocking for" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(PAUSES);
+    await userEvent.setup().click(within(group).getByRole("button", { name: "15 min" }));
+    expect(dns.run).toHaveBeenCalledWith("i1", "pause_blocking", { duration_minutes: 15 });
+  });
+
+  it("offers Resume while paused, and sends it", async () => {
+    const dns = show(widget({ value: "paused", remainingSeconds: 300 }));
+    await userEvent.setup().click(dns.getByRole("button", { name: "Resume" }));
+    expect(dns.run).toHaveBeenCalledWith("i1", "resume_blocking", {});
+  });
+
+  it("hides every Action button when Actions are switched off", () => {
+    const off = widget({ value: "paused", remainingSeconds: 300 });
+    const dns = show({ ...off, instance: { ...off.instance, actionsEnabled: false } });
     expect(dns.queryAllByRole("button", { hidden: true })).toEqual([]);
+  });
+
+  it("waits while an Action is out: the pressed button is busy and none can be pressed again", () => {
+    const dns = showWith({ pending: { i1: 15 } }, widget({ value: "enabled" }));
+    for (const name of PAUSES) expect(dns.getByRole("button", { name })).toHaveProperty("disabled", true);
+    expect(dns.getByRole("button", { name: "15 min" }).getAttribute("aria-busy")).toBe("true");
+    expect(dns.getByRole("button", { name: "5 min" }).getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("says in words when an Action failed, with the reason", () => {
+    const dns = showWith({ failures: { i1: "Pause failed: instance unreachable." } }, widget({ value: "enabled" }));
+    const said = dns.getByRole("status");
+    expect(said.textContent).toBe("Pause failed: instance unreachable.");
+    // Still offered: the failure isn't the Status.
+    expect(dns.getByRole("button", { name: "5 min" })).toHaveProperty("disabled", false);
   });
 
   it("says when there is no data yet, before the first poll", () => {
@@ -104,6 +144,19 @@ describe("a Widget whose Instance isn't ok", () => {
     expect(review.parentElement?.textContent).toBe("down · certificate changed · last data 4 min ago");
     expect(review.getAttribute("href")).toBe("/instances/i1?review=certificate");
     expect(dns.queryByRole("button", { name: /trust/i })).toBeNull();
+  });
+
+  it.each([
+    ["down", "Actions are unavailable while the Instance is down."],
+    ["auth_error", "Actions are unavailable until the password is replaced."],
+    ["unknown", "Actions wait for the first check to finish."],
+  ] as const)("disables every Action button while %s, and says why", (status, reason) => {
+    const dns = show(failing(status, 4 * MIN, { snapshotTakenAt: NOW / 1000 - 240 }));
+    for (const name of PAUSES) {
+      const button = dns.getByRole("button", { name, description: reason });
+      expect(button).toHaveProperty("disabled", true);
+    }
+    expect(dns.getByText(reason)).toBeTruthy();
   });
 
   it("has no review link when the Instance is down for another reason", () => {

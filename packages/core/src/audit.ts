@@ -43,6 +43,14 @@ export interface AuditEntry {
   errorMessage: string | null;
 }
 
+/** How many entries the activity page gets at a time. */
+export const ACTIVITY_PAGE_SIZE = 100;
+
+/** One page of the activity list, newest first; `more` when older entries remain. */
 export interface ActivityResponse {
   entries: AuditEntry[];
+  more: boolean;
 }
+
+/** GET /api/activity?before=<id>: the page of entries older than that one. */
+export const activityQuerySchema = z.object({ before: z.string().regex(/^[1-9][0-9]{0,15}$/).optional() });

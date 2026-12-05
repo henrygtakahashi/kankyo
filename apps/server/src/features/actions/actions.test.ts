@@ -37,7 +37,7 @@ const blockingPosts = () =>
   pihole.requests.filter((r) => r.method === "POST" && r.path === "/api/dns/blocking").map((r) => JSON.parse(r.body) as unknown);
 
 async function activity(): Promise<AuditEntry[]> {
-  const res = await kankyo.client.api.activity.$get();
+  const res = await kankyo.client.api.activity.$get({ query: {} });
   expect(res.status).toBe(200);
   return ((await res.json()) as ActivityResponse).entries;
 }
@@ -211,5 +211,30 @@ describe("the Audit trail", () => {
     const sids = pihole.requests.flatMap((r) => (typeof r.headers["x-ftl-sid"] === "string" ? [r.headers["x-ftl-sid"]] : []));
     expect(sids.length).toBeGreaterThan(1);
     expectNoSecretLeaked(kankyo, ["the real app password 41be", "changed on the Pi-hole 0c1d", ...sids]);
+  });
+});
+
+describe("the activity page's list", () => {
+  it("comes 100 entries at a time, newest first, and says when older ones remain", async () => {
+    for (let i = 0; i < 101; i++) await kankyo.client.api.sessions.others.$delete();
+
+    const first = (await (await kankyo.client.api.activity.$get({ query: {} })).json()) as ActivityResponse;
+    expect(first.entries).toHaveLength(100);
+    expect(first.more).toBe(true);
+    const ids = first.entries.map((e) => e.id);
+    expect(ids).toEqual([...ids].sort((a, b) => b - a));
+
+    const rest = (await (await kankyo.client.api.activity.$get({ query: { before: String(ids.at(-1)) } })).json()) as ActivityResponse;
+    expect(rest.entries).toHaveLength(1);
+    expect(rest.entries[0]!.id).toBeLessThan(ids.at(-1)!);
+    expect(rest.more).toBe(false);
+  });
+
+  it("is empty before anything happened", async () => {
+    expect(await (await kankyo.client.api.activity.$get({ query: {} })).json()).toEqual({ entries: [], more: false });
+  });
+
+  it("refuses a cursor that isn't an entry number", async () => {
+    expect((await kankyo.client.api.activity.$get({ query: { before: "drop table" } })).status).toBe(400);
   });
 });

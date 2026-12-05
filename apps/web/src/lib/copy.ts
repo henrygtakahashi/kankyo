@@ -56,6 +56,17 @@ export const copy = {
     emptyTitle: "No Instances yet",
     emptyBody: "Widgets appear here once an Instance is added.",
     addInstance: "Add Instance",
+    /** Why an Action didn't work, as the Widget says it: the same words the Audit entry keeps. */
+    actionVerb: { pause_blocking: "Pause", resume_blocking: "Resume" } as Record<string, string>,
+    actionReason: {
+      unreachable: "instance unreachable",
+      credential_rejected: "password rejected",
+      certificate_changed: "certificate changed",
+      unexpected_answer: "unexpected answer from the instance",
+    } as Record<string, string>,
+    actionFailed: (verb: string, reason: string) => `${verb} failed: ${reason}.`,
+    actionDenied: (verb: string) => `${verb} refused: Actions are switched off for this Instance.`,
+    actionUnanswered: (verb: string) => `${verb} failed: Kankyō didn't answer.`,
   },
 
   instances: {

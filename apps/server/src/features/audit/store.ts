@@ -49,10 +49,21 @@ interface Row {
   error_message: string | null;
 }
 
-/** The most recent Audit entries, newest first. */
-export function recentAudit(ctx: AppContext, limit = 100): AuditEntry[] {
-  const rows = ctx.db.prepare("SELECT * FROM audit_log ORDER BY at DESC, id DESC LIMIT ?").all(limit) as unknown as Row[];
-  return rows.map((r) => ({
+/**
+ * One page of Audit entries, newest first (in the order they were written), older than the entry
+ * `before` when given; `more` when older entries remain.
+ */
+export function auditPage(ctx: AppContext, size: number, before?: number): { entries: AuditEntry[]; more: boolean } {
+  const rows = (
+    before === undefined
+      ? ctx.db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?").all(size + 1)
+      : ctx.db.prepare("SELECT * FROM audit_log WHERE id < ? ORDER BY id DESC LIMIT ?").all(before, size + 1)
+  ) as unknown as Row[];
+  return { entries: rows.slice(0, size).map(toEntry), more: rows.length > size };
+}
+
+function toEntry(r: Row): AuditEntry {
+  return {
     id: r.id,
     at: r.at,
     username: r.username,
@@ -63,7 +74,7 @@ export function recentAudit(ctx: AppContext, limit = 100): AuditEntry[] {
     params: r.params_json === null ? null : (JSON.parse(r.params_json) as Record<string, unknown>),
     result: r.result,
     errorMessage: r.error_message,
-  }));
+  };
 }
 
 /** The daily cleanup: deletes entries older than 90 days, by SQLite's clock. Returns how many. */

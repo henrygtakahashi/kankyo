@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist", "types": ["node"] },
+  "include": ["src"],
+  // Tests and their helpers live next to the code (ADR-0015) but never ship.
+  "exclude": ["src/**/*.test.ts", "src/shared/testing"],
+  "references": [{ "path": "../../packages/core" }]
+}

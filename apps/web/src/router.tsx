@@ -1,11 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
-import { api } from "./api";
-import { BoardPage } from "./pages/BoardPage";
-import { LoginPage } from "./pages/LoginPage";
-import { SetupPage } from "./pages/SetupPage";
+import { api } from "./lib/api";
+import { LoginPage, SetupPage } from "./features/auth";
+import { BoardPage } from "./features/board";
 
 /**
- * The server gates every page before sending HTML (apps/server/src/pages.ts). These checks repeat
+ * The server gates every page before sending HTML (apps/server/src/features/web-app/pages.ts). These checks repeat
  * it for navigation inside the app, so a page never renders for someone who can't see it.
  */
 async function setupRequired(): Promise<boolean> {

@@ -7,11 +7,10 @@ import "@fontsource-variable/martian-mono";
 import "../src/index.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Board, ShellBar } from "../src/board/Board";
-import { PiholeWidget } from "../src/board/PiholeWidget";
+import { Board, PiholeWidget, ShellBar } from "../src/features/board";
 import { UiProviders } from "../src/providers";
-import type { Blocking, PiholeWidgetView, Status } from "../src/board/view";
-import { SampleWidget, type SampleWidgetView } from "./SampleWidget";
+import type { Blocking, PiholeWidgetView, Status } from "../src/features/board";
+import { SampleWidget, type SampleWidgetView } from "./sample-widget";
 
 type Scenario = "ok" | "paused" | "down" | "auth_error" | "checking" | "empty" | "many";
 type Theme = "system" | "light" | "dark";

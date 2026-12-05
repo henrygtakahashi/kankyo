@@ -1,9 +1,9 @@
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { systemClock } from "./clock.js";
-import { createKankyo } from "./kankyo.js";
-import { createLogger } from "./logger.js";
+import { systemClock } from "./shared/clock.js";
+import { createKankyo } from "./shared/kankyo.js";
+import { createLogger } from "./shared/logger.js";
 
 /**
  * Process entry point. In the container, /data and /keys are volumes. In development they

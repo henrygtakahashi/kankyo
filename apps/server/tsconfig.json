@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist", "types": ["node"] },
-  "include": ["src"],
-  "references": [{ "path": "../../packages/core" }]
+  // Everything in src, tests included, for editors, lint and typecheck. The build uses
+  // tsconfig.build.json, which leaves tests out of dist (ADR-0015).
+  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  "include": ["src"]
 }

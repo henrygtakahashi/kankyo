@@ -10,11 +10,11 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "tsc -b && npm run build -w @kankyo/web",
+    "build": "tsc -b && npm run build -w @kankyo/server && npm run build -w @kankyo/web",
     "dev": "npm run build -w @kankyo/web && npm run dev -w @kankyo/server",
     "start": "node apps/server/dist/main.js",
     "test": "vitest run",
-    "typecheck": "tsc -b && tsc -p apps/web && tsc -p apps/server/test",
+    "typecheck": "tsc -b && tsc -p apps/web && tsc -p apps/server",
     "lint": "eslint .",
     "preview:board": "npm run preview -w @kankyo/web"
   },

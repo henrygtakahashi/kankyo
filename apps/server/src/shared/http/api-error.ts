@@ -1,8 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
-import type { AccessError } from "@kankyo/core";
+import type { AccessError, InstanceError } from "@kankyo/core";
 import type { ZodType } from "zod";
 
-export const apiError = (code: AccessError) => ({ error: code });
+export const apiError = <C extends AccessError | InstanceError>(code: C) => ({ error: code });
 
 /** Validates a JSON body; a failure is a bare 400 that never echoes what was sent. */
 export const validJson = <S extends ZodType>(schema: S) =>

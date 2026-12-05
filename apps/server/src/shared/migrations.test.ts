@@ -46,7 +46,12 @@ describe("migrations", () => {
 
     openDatabase(path).close();
 
-    expect(snapshot(path)).toEqual(expected);
+    // 0001 didn't run again: its tables and rows are as they were. Later migrations add to them.
+    const after = snapshot(path);
+    expect(after.schema).toEqual(expect.arrayContaining(expected.schema));
+    expect(after.users).toEqual(expected.users);
+    expect(after.settings).toEqual(expected.settings);
+    expect(after.version).toBe((await readdir(sourceMigrations)).filter((name) => name.endsWith(".sql")).length);
   });
 
   it("ship in the built server, which applies them to a new database", async () => {
@@ -69,6 +74,6 @@ describe("migrations", () => {
     const dumped = new DatabaseSync(fromDump);
     dumped.exec(await readFile(versionOneDump, "utf8"));
     dumped.close();
-    expect(snapshot(join(dir, "fresh.db")).schema).toEqual(snapshot(fromDump).schema);
+    expect(snapshot(join(dir, "fresh.db")).schema).toEqual(expect.arrayContaining(snapshot(fromDump).schema));
   }, 120_000);
 });

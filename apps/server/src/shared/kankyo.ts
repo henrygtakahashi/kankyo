@@ -5,6 +5,7 @@ import {
   LoginLimiter,
   type AuthContext,
 } from "../features/auth/index.js";
+import type { InstancesContext } from "../features/instances/index.js";
 import { buildApp } from "./app.js";
 import type { Clock } from "./clock.js";
 import { openDatabase, schemaVersion } from "./database.js";
@@ -24,15 +25,17 @@ export interface KankyoDeps {
   origin: string;
   /** Addresses or CIDR ranges of the reverse proxy (Caddy) whose X-Forwarded-For is trusted. */
   trustedProxies: readonly string[];
+  /** How long a call to an Instance may take before it counts as unreachable. Default 5 s. */
+  outboundTimeoutMs?: number;
 }
 
 /** Builds a complete Kankyō server from its dependencies, without listening on a port. */
 export function createKankyo(deps: KankyoDeps) {
   const { clock, logger } = deps;
   const db = openDatabase(deps.databasePath);
-  loadOrCreateMasterKey(deps.keysPath);
+  const masterKey = loadOrCreateMasterKey(deps.keysPath);
 
-  const ctx: AuthContext = {
+  const ctx: AuthContext & InstancesContext = {
     db,
     clock,
     logger,
@@ -40,6 +43,8 @@ export function createKankyo(deps: KankyoDeps) {
     clientAddress: clientAddressResolver(deps.trustedProxies),
     loginLimiter: new LoginLimiter(clock),
     origin: deps.origin,
+    masterKey,
+    outboundTimeoutMs: deps.outboundTimeoutMs ?? 5000,
   };
   const firstRun = !hasUser(ctx);
   logger.info("boot: database ready", { schemaVersion: schemaVersion(db), firstRun });

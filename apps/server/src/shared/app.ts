@@ -1,16 +1,18 @@
 import { Hono } from "hono";
 import { publicAuthRoutes, requireSession, sessionRoutes, type AuthContext } from "../features/auth/index.js";
+import { instanceRoutes, type InstancesContext } from "../features/instances/index.js";
 import { pageRoutes } from "../features/web-app/index.js";
 import { sameOriginOnly } from "./http/same-origin.js";
 import { securityHeaders } from "./http/security-headers.js";
 
 /** Composes the features into one app: the only shared module, with the factory, that imports them. */
-export function buildApp(ctx: AuthContext, webRoot: string) {
+export function buildApp(ctx: AuthContext & InstancesContext, webRoot: string) {
   const api = new Hono()
     .route("/", publicAuthRoutes(ctx))
     // Everything registered below needs a session, unknown routes included.
     .use(requireSession(ctx))
-    .route("/", sessionRoutes(ctx));
+    .route("/", sessionRoutes(ctx))
+    .route("/instances", instanceRoutes(ctx));
 
   const app = new Hono().use(securityHeaders).use(sameOriginOnly(ctx)).route("/api", api);
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));

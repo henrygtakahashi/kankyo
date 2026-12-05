@@ -72,6 +72,8 @@ export interface BrowserOptions {
 export interface KankyoOptions {
   /** Addresses or CIDR ranges of the reverse proxy whose forwarded header is trusted. */
   trustedProxies?: string[];
+  /** How long a call to an Instance may take before it counts as unreachable. Default 500 ms. */
+  outboundTimeoutMs?: number;
 }
 
 /** The origin the test server expects state-changing requests to come from. */
@@ -99,6 +101,7 @@ export async function startKankyo(options: KankyoOptions = {}): Promise<Harness>
       logger: createLogger((line) => logs.push(line)),
       origin: ORIGIN,
       trustedProxies: options.trustedProxies ?? [],
+      outboundTimeoutMs: options.outboundTimeoutMs ?? 500,
     });
   };
   let kankyo = boot();
@@ -157,4 +160,18 @@ export function setupCodeFrom(lines: string[]): string | undefined {
     if (match) return match[1];
   }
   return undefined;
+}
+
+/** The owner's password in tests that start signed in. */
+export const OWNER_PASSWORD = "correct horse battery staple";
+
+/** A Kankyō whose first run is done, with its first browser signed in as "owner". */
+export async function startSignedIn(options: KankyoOptions = {}): Promise<Harness> {
+  const kankyo = await startKankyo(options);
+  const code = setupCodeFrom(kankyo.bootLogs())!;
+  const setup = await kankyo.client.api.setup.$post({ json: { code, username: "owner", password: OWNER_PASSWORD } });
+  if (setup.status !== 201) throw new Error(`setup failed: ${setup.status}`);
+  const login = await kankyo.client.api.login.$post({ json: { username: "owner", password: OWNER_PASSWORD } });
+  if (login.status !== 204) throw new Error(`login failed: ${login.status}`);
+  return kankyo;
 }

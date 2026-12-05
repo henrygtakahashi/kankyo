@@ -1,0 +1,79 @@
+{
+  "status": 200,
+  "contentType": "application/json; charset=utf-8",
+  "body": {
+    "queries": {
+      "total": 22248,
+      "blocked": 1728,
+      "percent_blocked": 7.7669901847839355,
+      "unique_domains": 14297,
+      "forwarded": 4428,
+      "cached": 15868,
+      "frequency": 0.06666666666666667,
+      "types": {
+        "A": 11499,
+        "AAAA": 7061,
+        "ANY": 0,
+        "SRV": 11,
+        "SOA": 0,
+        "PTR": 208,
+        "TXT": 0,
+        "NAPTR": 0,
+        "MX": 0,
+        "DS": 0,
+        "RRSIG": 0,
+        "DNSKEY": 0,
+        "NS": 0,
+        "SVCB": 45,
+        "HTTPS": 3424,
+        "OTHER": 0
+      },
+      "status": {
+        "UNKNOWN": 0,
+        "GRAVITY": 1680,
+        "FORWARDED": 4426,
+        "CACHE": 7607,
+        "REGEX": 0,
+        "DENYLIST": 0,
+        "EXTERNAL_BLOCKED_IP": 0,
+        "EXTERNAL_BLOCKED_NULL": 0,
+        "EXTERNAL_BLOCKED_NXRA": 0,
+        "GRAVITY_CNAME": 3,
+        "REGEX_CNAME": 0,
+        "DENYLIST_CNAME": 0,
+        "RETRIED": 2,
+        "RETRIED_DNSSEC": 0,
+        "IN_PROGRESS": 224,
+        "DBBUSY": 0,
+        "SPECIAL_DOMAIN": 45,
+        "CACHE_STALE": 8261,
+        "EXTERNAL_BLOCKED_EDE15": 0
+      },
+      "replies": {
+        "UNKNOWN": 39,
+        "NODATA": 2531,
+        "NXDOMAIN": 205,
+        "CNAME": 8375,
+        "IP": 10365,
+        "DOMAIN": 160,
+        "RRNAME": 0,
+        "SERVFAIL": 0,
+        "REFUSED": 0,
+        "NOTIMP": 0,
+        "OTHER": 0,
+        "DNSSEC": 0,
+        "NONE": 0,
+        "BLOB": 573
+      }
+    },
+    "clients": {
+      "active": 11,
+      "total": 25
+    },
+    "gravity": {
+      "domains_being_blocked": 81684,
+      "last_update": 1795936621
+    },
+    "took": 0.00004124641418457031
+  }
+}

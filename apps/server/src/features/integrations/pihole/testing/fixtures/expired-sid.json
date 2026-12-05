@@ -1,0 +1,12 @@
+{
+  "status": 401,
+  "contentType": "application/json; charset=utf-8",
+  "body": {
+    "error": {
+      "key": "unauthorized",
+      "message": "Unauthorized",
+      "hint": null
+    },
+    "took": 0.00007390975952148438
+  }
+}

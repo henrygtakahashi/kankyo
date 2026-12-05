@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hc } from "hono/client";
-import { createKankyo, createLogger, type AppType, type Clock } from "../../src/index.js";
+import { createKankyo, createLogger, type AppType, type Clock } from "../../index.js";
 
 /** A clock the test moves by hand. */
 export class FakeClock implements Clock {

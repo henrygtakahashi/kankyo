@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createLogger } from "../src/index.js";
-import { setupCodeFrom, startKankyo, type Harness } from "./support/harness.js";
+import { createLogger } from "../index.js";
+import { setupCodeFrom, startKankyo, type Harness } from "./testing/harness.js";
 
 const password = "correct horse battery staple";
 const wrongPassword = "Tr0ub4dor&3-not-it";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setupCodeFrom, startKankyo, type Harness, type KankyoOptions } from "./support/harness.js";
+import { setupCodeFrom, startKankyo, type Harness, type KankyoOptions } from "../../shared/testing/harness.js";
 
 /**
  * Login rate limiting per client address (spec, user story 11; ADR-0013). The address is the

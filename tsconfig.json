@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "packages/core" }, { "path": "apps/server" }]
+  "references": [{ "path": "packages/core" }, { "path": "apps/server/tsconfig.build.json" }]
 }

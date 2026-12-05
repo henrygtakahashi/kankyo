@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ORIGIN, setupCodeFrom, startKankyo, type Harness } from "./support/harness.js";
+import { ORIGIN, setupCodeFrom, startKankyo, type Harness } from "../testing/harness.js";
 
 /** CSRF: every state-changing route checks the request comes from the configured origin; CORS is closed. */
 

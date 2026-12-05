@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setupCodeFrom, startKankyo, type Harness } from "./support/harness.js";
+import { setupCodeFrom, startKankyo, type Harness } from "../../shared/testing/harness.js";
 
 const owner = { username: "owner", password: "correct horse battery staple" };
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setupCodeFrom, startKankyo, type Harness } from "./support/harness.js";
+import { setupCodeFrom, startKankyo, type Harness } from "../testing/harness.js";
 
 /** Every response carries a strict CSP with no third-party sources, and the other security headers. */
 

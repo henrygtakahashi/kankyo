@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { StatusGlyph, type GlyphShape } from "../../components/status-glyph";
 import { formatAge, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
 import type { Blocking, PiholeWidgetView, Status } from "./view";
 
@@ -15,6 +16,8 @@ const STATUS_TEXT: Record<Status, string> = {
 
 const STATUS_TONE = { ok: "ok", down: "danger", auth_error: "danger", unknown: "muted" } as const;
 
+const STATUS_SHAPE: Record<Status, GlyphShape> = { ok: "dot", down: "crossed-square", auth_error: "triangle", unknown: "dashed-ring" };
+
 const ACTION_BLOCKED_REASON: Record<Exclude<Status, "ok">, string> = {
   down: "Actions are unavailable while the Instance is down.",
   auth_error: "Actions are unavailable until the password is replaced.",
@@ -25,21 +28,7 @@ const ACTION_BLOCKED_REASON: Record<Exclude<Status, "ok">, string> = {
 export function StatusMark({ status }: { status: Status }) {
   return (
     <Badge tone={STATUS_TONE[status]} data-status={status}>
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        {status === "ok" && <circle cx="6" cy="6" r="4" fill="currentColor" />}
-        {status === "down" && (
-          <path d="M1.5 1.5h9v9h-9zM3.5 3.5l5 5M8.5 3.5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        )}
-        {status === "auth_error" && (
-          <>
-            <path d="M6 1.2 11 10.5H1Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-            <path d="M6 4.6v2.6M6 8.6v.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </>
-        )}
-        {status === "unknown" && (
-          <circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeDasharray="2 1.7" />
-        )}
-      </svg>
+      <StatusGlyph shape={STATUS_SHAPE[status]} />
       {STATUS_TEXT[status]}
     </Badge>
   );

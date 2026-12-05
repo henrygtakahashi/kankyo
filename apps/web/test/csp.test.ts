@@ -70,13 +70,23 @@ describe("every UI component under the real CSP", () => {
         buttons: ["Primary", "Quiet", "Link", "Action", "Resume", "Log out everywhere"].every((n) => byName("button", n)),
         radios: ["System", "Light", "Dark"].every((n) => byName("radio", n)),
         group: document.querySelector("[role=radiogroup]") !== null,
+        switches: document.querySelectorAll("[role=switch]").length === 2,
         alert: document.querySelector("[role=alert]") !== null,
         status: document.querySelector("[role=status]") !== null,
         labels: document.querySelector("label[for=g-name]") !== null,
         article: document.querySelector("article[aria-label]") !== null,
       };
     })()`);
-    expect(present).toEqual({ buttons: true, radios: true, group: true, alert: true, status: true, labels: true, article: true });
+    expect(present).toEqual({
+      buttons: true,
+      radios: true,
+      group: true,
+      switches: true,
+      alert: true,
+      status: true,
+      labels: true,
+      article: true,
+    });
 
     // Interact the way a person does: the theme switch by pointer and keyboard, then each button.
     await firefox.clickNamed("radio", "Light");
@@ -88,6 +98,20 @@ describe("every UI component under the real CSP", () => {
     await firefox.waitFor("document.querySelector('[role=status]').textContent === 'Logged out 2 other sessions.'");
     await firefox.clickNamed("textbox", "Name");
     await firefox.press(KEY.TAB, KEY.SPACE);
+
+    // The switch, by pointer and then by keyboard.
+    const allowActions = "document.querySelector('[role=switch][aria-label=\"Allow Actions\"]')";
+    await firefox.js(`${allowActions}.click()`);
+    await firefox.waitFor(`${allowActions}.getAttribute('aria-checked') === 'true'`);
+    await firefox.js(`${allowActions}.focus()`);
+    await firefox.press(KEY.SPACE);
+    await firefox.waitFor(`${allowActions}.getAttribute('aria-checked') === 'false'`);
+
+    // The alert dialog, opened and closed like a person would, last: while open it makes the page inert.
+    await firefox.clickNamed("button", "Delete Instance");
+    await firefox.waitFor("document.querySelector('[role=alertdialog]') !== null");
+    await firefox.clickNamed("button", "Cancel");
+    await firefox.waitFor("document.querySelector('[role=alertdialog]') === null");
 
     expect(await firefox.violations()).toEqual([]);
   });

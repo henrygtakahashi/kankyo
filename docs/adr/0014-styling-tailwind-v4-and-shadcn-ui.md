@@ -62,6 +62,8 @@ The shadcn components moved from Radix to their Base UI versions (`@base-ui/reac
 | Card | Base UI `useRender`, so a Widget is `<Card render={<article />}>` | OK |
 | Label | a plain `<label>`, as in shadcn's Base UI registry (Base UI has no label primitive) | OK |
 | Input, Alert, Badge | unchanged; they never used Radix | OK |
+| Alert Dialog (ticket 07) | Base UI Alert Dialog, to confirm deleting an Instance; its scroll lock and focus trap need no `<style>` element; the CSP test opens and closes it | OK |
+| Switch (ticket 07) | Base UI Switch, for an Instance's Actions; the CSP test toggles it by click and by keyboard | OK |
 
 - **`CSPProvider` with `disableStyleElements`** wraps the app, the design preview and the CSP test gallery (`apps/web/src/providers.tsx`). A test shows it is what keeps Base UI from rendering a `<style>` element. Base UI renders no inline `<script>` in the parts Kankyō uses, so no nonce is needed.
 - **Still not usable:** Scroll Area, and Select with `alignItemWithTrigger`. They hide native scrollbars with an injected `<style>`, which `disableStyleElements` removes, so their scrollbars would show. Using one needs its scrollbar styles in the stylesheet first, and its own check under the CSP.

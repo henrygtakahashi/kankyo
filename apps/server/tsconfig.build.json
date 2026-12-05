@@ -1,8 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist", "types": ["node"] },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    // Inside dist, so deleting dist always forces a full rebuild.
+    "tsBuildInfoFile": "dist/tsconfig.build.tsbuildinfo",
+    "types": ["node"]
+  },
   "include": ["src"],
   // Tests and their helpers live next to the code (ADR-0015) but never ship.
-  "exclude": ["src/**/*.test.ts", "src/shared/testing"],
+  "exclude": ["src/**/*.test.ts", "src/**/testing"],
   "references": [{ "path": "../../packages/core" }]
 }

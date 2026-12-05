@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "contentType": "application/json; charset=utf-8",
+  "body": {
+    "session": {
+      "valid": true,
+      "totp": false,
+      "sid": "fixture-sid",
+      "csrf": "fixture-csrf",
+      "validity": 1800,
+      "message": "app-password correct"
+    },
+    "took": 0.3328585624694824
+  }
+}

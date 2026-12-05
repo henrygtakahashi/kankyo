@@ -12,11 +12,6 @@ export function Lockup() {
   );
 }
 
-/** The signature: a rule with graduated ticks. Decorative; the meaning is always in text nearby. */
-export function Ruler({ ticks = 12 }: { ticks?: number }) {
-  return <div className="ruler" aria-hidden="true" style={{ ["--ticks" as string]: ticks }} />;
-}
-
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
   hint?: ReactNode;
@@ -67,16 +62,13 @@ export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label:
   );
 }
 
-/** Frame shared by first run and login: lockup and step on a ruled strip, one column, a quiet foot. */
+/** Frame shared by first run and login: lockup and step over a hairline, one column, a quiet foot. */
 export function AccessFrame({ step, children }: { step?: string; children: ReactNode }) {
   return (
     <div className="access">
-      <header>
-        <div className="access-bar">
-          <Lockup />
-          {step ? <span className="mono">{step}</span> : null}
-        </div>
-        <Ruler ticks={24} />
+      <header className="access-bar">
+        <Lockup />
+        {step ? <span className="mono">{step}</span> : null}
       </header>
       <main className="access-main">{children}</main>
       <footer className="access-foot">

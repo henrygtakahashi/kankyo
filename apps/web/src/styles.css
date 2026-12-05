@@ -158,42 +158,6 @@ a {
   letter-spacing: 0.08em;
 }
 
-/* ---- Tick ruler: the signature. A rule with graduated ticks, labels in mono. */
-
-.ruler {
-  --ticks: 12;
-  position: relative;
-  height: 0.5rem;
-  border-bottom: 1px solid var(--faint);
-  background-image:
-    repeating-linear-gradient(
-      to right,
-      var(--faint) 0 1px,
-      transparent 1px calc(100% / var(--ticks))
-    ),
-    repeating-linear-gradient(
-      to right,
-      var(--rule) 0 1px,
-      transparent 1px calc(100% / var(--ticks) / 4)
-    );
-  background-size:
-    100% 100%,
-    100% 45%;
-  background-position: bottom left;
-  background-repeat: no-repeat;
-}
-
-/* The last major tick closes the scale on the right. */
-.ruler::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  height: 100%;
-  background: var(--faint);
-}
-
 /* ---- Buttons ------------------------------------------------------------- */
 
 .button {
@@ -367,6 +331,7 @@ a {
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--rule);
 }
 
 .access-bar .mono {

@@ -1,5 +1,5 @@
 /* global localStorage, document */
-// Applies the theme stored on this device before the first paint (ticket 08).
+// Applies the theme stored on this device before the first paint (ticket 02).
 // A classic, render-blocking script loaded from <head>: an external file, so a strict CSP
 // (script-src 'self') allows it without 'unsafe-inline'. No attribute means System:
 // the stylesheet follows prefers-color-scheme. Keep in step with src/theme/theme.ts.

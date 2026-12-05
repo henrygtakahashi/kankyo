@@ -2,7 +2,7 @@
 
 Kankyō runs as a single Docker container behind Caddy, which serves it over HTTPS with Caddy's internal CA under a private name (ADR-0013). It's reachable only on the LAN (port 443) and through WireGuard.
 
-> **Not before slice 1 ticket 02.** Login has no rate limiting until ticket 02 (session hardening) is done. Until then, Kankyō must be reachable only from `localhost`: not through Caddy, and not from any other device. Keep the Caddy site block disabled until ticket 02 is complete.
+> **Not before slice 1 ticket 04.** Login has no rate limiting until ticket 04 (session hardening) is done. Until then, Kankyō must be reachable only from `localhost`: not through Caddy, and not from any other device. Keep the Caddy site block disabled until ticket 04 is complete.
 
 ## Usage model
 
@@ -21,7 +21,7 @@ Nobody else may reach Kankyō. There is no sign-up or invitation. The setup endp
 ## Prerequisites outside this repository
 
 1. **Local DNS record in Pi-hole** for the private name (for example `kankyo.home.arpa`), pointing at the Caddy host.
-2. **Caddy site block** for that name (written ahead of time, but **enabled only after ticket 02**; see Checks) with `tls internal`, reverse-proxying to the Kankyō container by name on the `proxy` network. It accepts requests only from the home LAN subnet and the WireGuard subnet (a `remote_ip` matcher) and refuses everything else.
+2. **Caddy site block** for that name (written ahead of time, but **enabled only after ticket 04**; see Checks) with `tls internal`, reverse-proxying to the Kankyō container by name on the `proxy` network. It accepts requests only from the home LAN subnet and the WireGuard subnet (a `remote_ip` matcher) and refuses everything else.
 3. **Caddy's root CA certificate installed and trusted** on all three devices: PC, Mac and Android.
 4. The external Docker network `proxy` exists, and Caddy is attached to it.
 5. **No port forwarding** on the router for Caddy or Kankyō.
@@ -31,8 +31,8 @@ Nobody else may reach Kankyō. There is no sign-up or invitation. The setup endp
 
 Run these after setup and after any change to Caddy, WireGuard or the router.
 
-- [ ] **Ticket 02 (session hardening) is complete.** Don't continue until it is.
-- [ ] **Caddy site block enabled**, only after ticket 02 is complete. Every check below needs it.
+- [ ] **Ticket 04 (session hardening) is complete.** Don't continue until it is.
+- [ ] **Caddy site block enabled**, only after ticket 04 is complete. Every check below needs it.
 - [ ] **Name resolves through the tunnel:** on the Mac and the phone, off the home Wi-Fi (for example on mobile data) with WireGuard on, the private name resolves to the Caddy host. On the Mac: `dig kankyo.home.arpa`. On the phone: open `https://kankyo.home.arpa`. If it doesn't resolve, check the `DNS =` line of that device's WireGuard config.
 - [ ] **Caddy sees real client addresses:** Caddy's access log shows the device's LAN or WireGuard address, not a Docker gateway or the WireGuard server's address. If Docker's userland proxy or WireGuard NAT (masquerade) hides the real address, the `remote_ip` matcher and Kankyō's login rate limiting both see the wrong address.
 - [ ] **Allowed sources work:** the PC on the LAN, and the Mac and the phone through WireGuard, each reach the login page with no certificate warning.

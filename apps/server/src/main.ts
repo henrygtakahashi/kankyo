@@ -9,7 +9,7 @@ import { createLogger } from "./logger.js";
  * Process entry point. In the container, /data and /keys are volumes. In development they
  * default to folders at the repository root, which .gitignore keeps out of git.
  *
- * HOST defaults to 127.0.0.1: until login is rate-limited (slice 1, ticket 02) Kankyō must be
+ * HOST defaults to 127.0.0.1: until login is rate-limited (slice 1, ticket 04) Kankyō must be
  * reachable from localhost only (docs/deployment.md).
  */
 const repoRoot = resolve(fileURLToPath(import.meta.url), "../../../..");

@@ -1,4 +1,4 @@
-# 03: Add a Pi-hole Instance with the connection test
+# 05: Add a Pi-hole Instance with the connection test
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 

@@ -255,12 +255,12 @@ None. This is a greenfield repository, and these tests become the prior art for 
 
 ## Further Notes
 
-- **Ticket order:** vertical slices, each ending in something visible in the browser:
+- **Ticket order:** vertical slices, each ending in something visible in the browser. The outline below is the original plan; the ticket files, their numbers and their binding order are in `ORDER.md`:
   1. **First-run setup and login:** setup code, user creation, login, logout, "log out everywhere", sessions, security headers, login rate limiting with forwarded headers trusted only from the proxy (and its test). Includes bootstrap: migrations, master key, the server serving the web app.
   2. **Add a Pi-hole Instance with the connection test:** Instance screens, every test outcome, encrypted Credential, certificate trust, re-test, replace, delete, the Actions switch.
   3. **Default Widget with live Data points:** poller, SID lifecycle, Snapshot, Status, the Board with grid and stacking, stale-key placeholders, the contract test.
   4. **Pause/Resume with Audit entries:** both Actions, the seconds conversion, the audit trail and activity page, retention cleanup, the manual acceptance check.
   5. **UI critique and polish:** using Impeccable with Playwright MCP. This ticket records the manual UI checks: keyboard navigation, single-column stacking on narrow screens, and every status badge state. These are manual checks, not automated tests.
-- **HTTPS:** Kankyō is served by Caddy with `tls internal` under a private name such as `kankyo.home.arpa` (ADR-0013). Ticket 1 is done when login works both on `http://localhost` in development and through Caddy at the private name from another device. The outside prerequisites (the Pi-hole DNS record, the Caddy site block, installing the root CA on each device) are listed in `docs/deployment.md`. They're set up by hand, not by this repository.
+- **HTTPS:** Kankyō is served by Caddy with `tls internal` under a private name such as `kankyo.home.arpa` (ADR-0013). Login is done when it works both on `http://localhost` in development (ticket 01) and through Caddy at the private name from another device (ticket 04, session hardening). The outside prerequisites (the Pi-hole DNS record, the Caddy site block, installing the root CA on each device) are listed in `docs/deployment.md`. They're set up by hand, not by this repository.
 - **Fixture hygiene:** recorded Pi-hole responses must be checked for domains, client names and SIDs before they're committed (ADR-0002, ADR-0003).
 - **No third parties in development either:** no hosted CI. `EXPO_NO_TELEMETRY` doesn't apply yet, since there's no mobile app in this slice.

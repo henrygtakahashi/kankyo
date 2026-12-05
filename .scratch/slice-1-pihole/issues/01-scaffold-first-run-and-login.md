@@ -6,7 +6,7 @@
 
 This includes the bare monorepo (server, web, shared core) and a server factory that takes its dependencies (database path, keys path, clock, logger) so tests can build it in-process. Migrations run at boot, the master key is generated in `/keys` with `0600` on first start, and the server serves the built web app. The logger masks passwords from day one (ADR-0003). The setup code is the one deliberate exception, allowed by ADR-0005.
 
-> **Localhost only.** Login has no rate limiting until ticket 02 is done. Until then, Kankyō must not be reachable through Caddy or from any device other than `localhost`. The Caddy site block stays disabled until ticket 02 is complete (`docs/deployment.md`).
+> **Localhost only.** Login has no rate limiting until ticket 04 is done. Until then, Kankyō must not be reachable through Caddy or from any device other than `localhost`. The Caddy site block stays disabled until ticket 04 is complete (`docs/deployment.md`).
 
 **Blocked by:** 00
 

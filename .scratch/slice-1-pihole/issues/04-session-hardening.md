@@ -1,4 +1,4 @@
-# 02: Session hardening
+# 04: Session hardening
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
@@ -9,7 +9,7 @@
 - **Rate limiting:** login attempts are rate-limited per client address. Behind Caddy, the address comes from the forwarded header, trusted only when the request comes from the proxy (ADR-0013).
 - **Request protection:** state-changing routes check that requests come from the configured origin, CORS is closed, and responses carry a strict CSP and security headers with no third-party sources.
 
-**Blocked by:** 00, 01, 09
+**Blocked by:** 00, 01, 03
 
 **Status:** ready-for-agent
 

@@ -1,5 +1,5 @@
 /**
- * The theme choice, stored per device in the browser and never sent to the server (ticket 08).
+ * The theme choice, stored per device in the browser and never sent to the server (ticket 02).
  * public/theme.js applies it before first paint; keep the key and values in step with it.
  * "system" is stored as no entry at all, and shown as no data-theme attribute: the stylesheet
  * then follows prefers-color-scheme live.

@@ -1,4 +1,4 @@
-# 05: Failure states and stale Capabilities
+# 07: Failure states and stale Capabilities
 
 **UI ticket:** use Impeccable for design and Emil Kowalski skills for motion and interaction details.
 
@@ -10,7 +10,7 @@
 - **After a restart:** the saved Snapshot is shown with its real age, plus a "checking…" marker until the first poll finishes.
 - **Stale Capabilities:** a Widget that refers to a Data point or Action no longer declared still loads. The stale entry renders as a removable "no longer available" placeholder, and an Action placeholder can't be clicked (ADR-0011).
 
-**Blocked by:** 00, 04
+**Blocked by:** 00, 06
 
 **Status:** ready-for-agent
 

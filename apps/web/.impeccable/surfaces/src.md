@@ -31,4 +31,4 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Constraints
 
-Status never by colour alone. Light and dark follow the system (the switch is ticket 08). WCAG 2.2 AA. Every asset bundled; no external requests. Copy is terse and factual, strings kept out of layout for later translation.
+Status never by colour alone. Light and dark follow the system (the switch is ticket 02). WCAG 2.2 AA. Every asset bundled; no external requests. Copy is terse and factual, strings kept out of layout for later translation.

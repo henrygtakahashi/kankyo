@@ -10,6 +10,7 @@
     }
   },
   "scripts": {
+    "build": "tsc -b tsconfig.build.json && node scripts/copy-migrations.mjs",
     "dev": "tsx watch --conditions=source src/main.ts"
   },
   "dependencies": {

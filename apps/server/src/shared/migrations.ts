@@ -1,32 +1,30 @@
+import { readdirSync, readFileSync } from "node:fs";
+
 /**
- * Versioned migrations, applied in order at boot. Never edit one that has shipped: add a new one.
- * Shapes follow docs/references/kankyo-schema.sql; later tickets add their own tables.
+ * Versioned migrations: the NNNN-kebab-title.sql files in ./migrations, whose number is the schema
+ * version they bring a database to (PRAGMA user_version). The build copies them next to the
+ * compiled code (scripts/copy-migrations.mjs). Never edit one that has shipped: add a new file.
  */
-export const migrations: readonly string[] = [
-  // 0001: access (ADR-0005, ADR-0006) and general settings
-  `
-  CREATE TABLE users (
-    id            TEXT PRIMARY KEY,
-    username      TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at    INTEGER NOT NULL
-  ) STRICT;
+export interface Migration {
+  version: number;
+  name: string;
+  sql: string;
+}
 
-  CREATE TABLE sessions (
-    id          TEXT PRIMARY KEY,
-    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash  TEXT NOT NULL UNIQUE,
-    user_agent  TEXT,
-    created_at  INTEGER NOT NULL,
-    expires_at  INTEGER NOT NULL,
-    CHECK (expires_at <= created_at + 90 * 86400)
-  ) STRICT;
+const MIGRATION_FILE = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.sql$/;
 
-  CREATE INDEX sessions_user ON sessions(user_id);
-
-  CREATE TABLE settings (
-    key    TEXT PRIMARY KEY,
-    value  TEXT NOT NULL
-  ) STRICT;
-  `,
-];
+export function loadMigrations(dir: URL = new URL("./migrations/", import.meta.url)): Migration[] {
+  const migrations = readdirSync(dir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => {
+      const match = MIGRATION_FILE.exec(name);
+      if (!match) throw new Error(`migration file name is not NNNN-kebab-title.sql: ${name}`);
+      return { version: Number(match[1]), name, sql: readFileSync(new URL(name, dir), "utf8") };
+    });
+  // Versions run 1, 2, 3… with no gap or repeat, as the array they replace did.
+  migrations.forEach((migration, index) => {
+    if (migration.version !== index + 1) throw new Error(`migration out of sequence: ${migration.name}`);
+  });
+  return migrations;
+}

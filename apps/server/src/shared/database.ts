@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { migrations } from "./migrations.js";
+import { loadMigrations } from "./migrations.js";
 
 export type Database = DatabaseSync;
 
@@ -19,11 +19,13 @@ export function schemaVersion(db: Database): number {
 }
 
 function migrate(db: Database): void {
-  for (let version = schemaVersion(db); version < migrations.length; version++) {
+  const current = schemaVersion(db);
+  for (const migration of loadMigrations()) {
+    if (migration.version <= current) continue;
     db.exec("BEGIN");
     try {
-      db.exec(migrations[version]!);
-      db.exec(`PRAGMA user_version = ${version + 1}`);
+      db.exec(migration.sql);
+      db.exec(`PRAGMA user_version = ${migration.version}`);
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");

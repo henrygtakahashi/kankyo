@@ -367,6 +367,18 @@ export function PiholeWidget({
             </p>
           ) : null}
         </div>
+      ) : !view.actionsEnabled && view.instanceHref ? (
+        // Where the Action row would be: why there is none, and the way to the switch.
+        <p className="border-t border-rule pt-3 text-label text-muted">
+          Actions are off.{" "}
+          <a
+            href={`${view.instanceHref}#actions`}
+            aria-label={`Allow Actions for ${view.instanceName}`}
+            className="font-medium text-ink underline decoration-rule decoration-1 underline-offset-[0.2em] hover:decoration-ink"
+          >
+            Allow Actions
+          </a>
+        </p>
       ) : null}
     </Card>
   );

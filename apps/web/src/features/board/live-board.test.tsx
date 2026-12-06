@@ -104,6 +104,20 @@ describe("the Board from the server's response", () => {
     expect(dns.queryAllByRole("button", { hidden: true })).toEqual([]);
   });
 
+  it("says Actions are off where the Action row would be, with a link to the switch on the Instance's page", () => {
+    const off = widget({ value: "enabled" });
+    const dns = show({ ...off, instance: { ...off.instance, actionsEnabled: false } });
+    const link = dns.getByRole("link", { name: "Allow Actions for Basement Pi-hole" });
+    expect(link.textContent).toBe("Allow Actions");
+    expect(link.getAttribute("href")).toBe("/instances/i1#actions");
+    expect(link.closest("p")?.textContent).toBe("Actions are off. Allow Actions");
+  });
+
+  it("says nothing about Actions while they are on", () => {
+    const dns = show(widget({ value: "enabled" }));
+    expect(dns.queryByText(/Actions are off/)).toBeNull();
+  });
+
   it("waits while an Action is out: the pressed button is busy and none can be pressed again", async () => {
     const dns = showWith({ pending: { i1: 15 } }, widget({ value: "enabled" }));
     for (const name of PAUSES) expect(dns.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");

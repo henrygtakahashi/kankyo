@@ -292,6 +292,11 @@ function ActionsSwitch({ instance, port, onChange }: PartProps) {
   const hintId = useId();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<"changed" | "failed">();
+  // Arrived from a Widget's "Allow Actions" (#actions): the switch takes focus, which also scrolls to it.
+  const control = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (location.hash === "#actions") control.current?.focus();
+  }, []);
 
   async function toggle(actionsEnabled: boolean) {
     setBusy(true);
@@ -306,6 +311,7 @@ function ActionsSwitch({ instance, port, onChange }: PartProps) {
     <Section title={copy.instances.actionsTitle}>
       <div className="flex items-start gap-3">
         <Switch
+          ref={control}
           className="mt-0.5"
           checked={instance.actionsEnabled}
           disabled={busy}

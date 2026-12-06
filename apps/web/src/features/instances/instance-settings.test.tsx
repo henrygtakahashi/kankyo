@@ -64,6 +64,21 @@ describe("an Instance's page, its live Status", () => {
   });
 });
 
+describe("arriving at an Instance's page from the Board's \"Allow Actions\"", () => {
+  afterEach(() => history.replaceState(null, "", "/"));
+
+  it("puts keyboard focus on the Allow Actions switch", () => {
+    history.replaceState(null, "", "/instances/i1#actions");
+    setup();
+    expect(document.activeElement).toBe(screen.getByRole("switch", { name: "Allow Actions" }));
+  });
+
+  it("leaves focus alone otherwise", () => {
+    setup();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe("an Instance's page", () => {
   it("shows only when the password was saved and the last test, never the password", () => {
     setup();

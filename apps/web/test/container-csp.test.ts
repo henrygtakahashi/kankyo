@@ -7,15 +7,20 @@ import { launchFirefox, type Firefox } from "./support/firefox.js";
  * contract test. Set KANKYO_CONTAINER_URL to its address, such as http://localhost:3999 (the
  * container's KANKYO_ORIGIN must be the same), and KANKYO_CONTAINER_PASSWORD to the owner's
  * password to check the signed-in pages too. Skipped otherwise.
+ *
+ * Behind Caddy's internal CA (https://kankyo.home.arpa), Firefox's fresh profile and Node need
+ * to trust its root: set KANKYO_CONTAINER_CA to the root's PEM file, and NODE_USE_SYSTEM_CA=1
+ * (or NODE_EXTRA_CA_CERTS to the same file) for Node's fetch.
  */
 const base = process.env.KANKYO_CONTAINER_URL;
 const password = process.env.KANKYO_CONTAINER_PASSWORD;
 const username = process.env.KANKYO_CONTAINER_USERNAME ?? "owner";
+const trustCa = process.env.KANKYO_CONTAINER_CA;
 
 describe.skipIf(!base)("the container under its real CSP", () => {
   let firefox: Firefox;
   beforeAll(async () => {
-    firefox = await launchFirefox();
+    firefox = await launchFirefox(1200, 900, { trustCa });
   }, 60_000);
   afterAll(() => firefox?.close());
 

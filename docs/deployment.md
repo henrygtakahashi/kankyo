@@ -85,8 +85,12 @@ An opt-in test loads the container's pages in Firefox under the policy the conta
 From the repository, on a machine with Firefox and a way to reach the container, run:
 
 ```sh
-KANKYO_CONTAINER_URL=https://kankyo.home.arpa KANKYO_CONTAINER_PASSWORD='…' npx vitest run apps/web/test/container-csp.test.ts
+NODE_USE_SYSTEM_CA=1 KANKYO_CONTAINER_CA=/path/to/caddy-root.crt \
+  KANKYO_CONTAINER_URL=https://kankyo.home.arpa KANKYO_CONTAINER_PASSWORD='…' \
+  npx vitest run apps/web/test/container-csp.test.ts
 ```
+
+The test's Firefox starts with a fresh profile, so `KANKYO_CONTAINER_CA` names Caddy's root certificate for it to trust (it needs NSS's `certutil`, from `nss-tools` on Fedora). `NODE_USE_SYSTEM_CA=1` lets Node use the system's trusted roots, which already include Caddy's on a machine set up as in "Prerequisites". Against a local container over plain `http://localhost`, leave both out. If the installed root's file is readable only by root (as under `/etc/pki/ca-trust/source/anchors/` on Fedora), copy it once to a readable place with `sudo install -m 0644 <file> ~/caddy-root.crt`; it's a public certificate, not a secret.
 
 The URL must be the container's `KANKYO_ORIGIN`. The password is typed for this one command and never saved. Without `KANKYO_CONTAINER_URL` the test is skipped.
 

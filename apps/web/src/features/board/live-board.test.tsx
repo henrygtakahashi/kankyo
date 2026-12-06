@@ -44,7 +44,7 @@ function showWith(state: Partial<Omit<BoardActions, "run">>, ...widgets: BoardWi
   render(
     <LiveBoard response={response} now={NOW} onRemove={onRemove} actions={{ run, pending: {}, failures: {}, ...state }} />,
   );
-  return Object.assign(within(screen.getByRole("article", { name: "DNS" })), { onRemove, run });
+  return Object.assign(within(screen.getByRole("article", { name: "DNS, Basement Pi-hole" })), { onRemove, run });
 }
 
 const PAUSES = ["5 min", "15 min", "30 min"];
@@ -97,9 +97,11 @@ describe("the Board from the server's response", () => {
     expect(dns.queryAllByRole("button", { hidden: true })).toEqual([]);
   });
 
-  it("waits while an Action is out: the pressed button is busy and none can be pressed again", () => {
+  it("waits while an Action is out: the pressed button is busy and none can be pressed again", async () => {
     const dns = showWith({ pending: { i1: 15 } }, widget({ value: "enabled" }));
-    for (const name of PAUSES) expect(dns.getByRole("button", { name })).toHaveProperty("disabled", true);
+    for (const name of PAUSES) expect(dns.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+    for (const name of PAUSES) await userEvent.click(dns.getByRole("button", { name }));
+    expect(dns.run).not.toHaveBeenCalled();
     expect(dns.getByRole("button", { name: "15 min" }).getAttribute("aria-busy")).toBe("true");
     expect(dns.getByRole("button", { name: "5 min" }).getAttribute("aria-busy")).toBeNull();
   });
@@ -157,6 +159,15 @@ describe("a Widget whose Instance isn't ok", () => {
       expect(button).toHaveProperty("disabled", true);
     }
     expect(dns.getByText(reason)).toBeTruthy();
+  });
+
+  it("keeps two Widgets with the same title apart: each is named by its Instance and says its own reason", () => {
+    const attic = failing("auth_error", 4 * MIN, { id: "i2-widget", instance: { id: "i2", name: "Attic Pi-hole", app: "pihole", actionsEnabled: true } });
+    render(<LiveBoard response={{ now: NOW, widgets: [failing("down", 4 * MIN), attic] }} now={NOW} onRemove={vi.fn()} actions={{ run: vi.fn(), pending: {}, failures: {} }} />);
+    const basement = within(screen.getByRole("article", { name: "DNS, Basement Pi-hole" }));
+    const atticWidget = within(screen.getByRole("article", { name: "DNS, Attic Pi-hole" }));
+    expect(basement.getByRole("button", { name: "5 min", description: "Actions are unavailable while the Instance is down." })).toBeTruthy();
+    expect(atticWidget.getByRole("button", { name: "5 min", description: "Actions are unavailable until the password is replaced." })).toBeTruthy();
   });
 
   it("has no review link when the Instance is down for another reason", () => {

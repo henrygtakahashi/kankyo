@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PiholeWidget } from "./pihole-widget";
 import type { Blocking, PiholeWidgetView } from "./view";
 
@@ -24,7 +25,7 @@ afterEach(cleanup);
 /** Renders one Widget and returns it, found by its role and name. */
 function widget(blocking: Blocking) {
   const { container } = render(<PiholeWidget view={view(blocking)} now={NOW} onPause={() => {}} onResume={() => {}} />);
-  return within(within(container).getByRole("article", { name: "DNS" }));
+  return within(within(container).getByRole("article", { name: "DNS, Pi-hole" }));
 }
 
 /** Every button of the Widget in document order, reachable or not, by accessible name. */
@@ -67,5 +68,34 @@ describe("the actions row when blocking is paused", () => {
 
     expect(terms[0]).toBe("Blocking");
     expect(definitions[0]).toBe("paused · 6:52 left");
+  });
+});
+
+describe("keyboard focus around an Action", () => {
+  const props = (blocking: Blocking, busy?: 5 | 15 | 30 | "resume") => ({ view: view(blocking), now: NOW, busy, onPause: vi.fn(), onResume: vi.fn() });
+
+  it("keeps focus on the pressed button while it is busy: it stays reachable but can't be pressed again", async () => {
+    const first = props({ state: "enabled" });
+    const { rerender } = render(<PiholeWidget {...first} />);
+    const five = screen.getByRole("button", { name: "5 min" });
+    five.focus();
+    const busy = props({ state: "enabled" }, 5);
+    rerender(<PiholeWidget {...busy} />);
+
+    expect(document.activeElement).toBe(five);
+    expect(five).toHaveProperty("disabled", false);
+    expect(five.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.keyboard("{Enter}");
+    expect(busy.onPause).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the first Pause button when Resume goes away after resuming", () => {
+    const { rerender } = render(<PiholeWidget {...props({ state: "paused", remainingSeconds: 412 })} />);
+    screen.getByRole("button", { name: "Resume" }).focus();
+    rerender(<PiholeWidget {...props({ state: "paused", remainingSeconds: 412 }, "resume")} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Resume" }));
+    rerender(<PiholeWidget {...props({ state: "enabled" })} />);
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "5 min" }));
   });
 });

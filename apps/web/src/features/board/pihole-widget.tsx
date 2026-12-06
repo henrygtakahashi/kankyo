@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef } from "react";
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -176,14 +177,27 @@ export function PiholeWidget({
   const snap = view.snapshot;
   const stale = view.status !== "ok";
   const blockedReason = view.status === "ok" ? undefined : ACTION_BLOCKED_REASON[view.status];
-  const reasonId = `${view.title}-actions-reason`;
+  // Ids from React, not the title: two Widgets may share a title ("DNS" for every Pi-hole).
+  const reasonId = useId();
   const paused = snap?.blocking.state === "paused" || snap?.blocking.state === "disabled";
+  // While an Action is out, its button keeps keyboard focus: it stays focusable, only unpressable.
+  const waiting = busy !== undefined && !blockedReason;
+  const firstPause = useRef<HTMLButtonElement>(null);
+  const resumeFocused = useRef(false);
+  // Resume leaves when blocking resumes; if it held focus, focus goes to the first Pause button
+  // instead of falling back to the page.
+  useLayoutEffect(() => {
+    if (!paused && resumeFocused.current) {
+      resumeFocused.current = false;
+      firstPause.current?.focus();
+    }
+  }, [paused]);
 
   return (
-    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={`${view.title}-title`}>
+    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-label={`${view.title}, ${view.instanceName}`}>
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h2 id={`${view.title}-title`} className="text-body leading-[1.3] font-[650]">
+          <h2 className="text-body leading-[1.3] font-[650]">
             {view.title}
           </h2>
           <p className="text-label text-muted">{view.instanceName}</p>
@@ -227,12 +241,14 @@ export function PiholeWidget({
             <span className="mr-1 text-label font-[550] narrow:hidden" aria-hidden="true">
               Pause
             </span>
-            {([5, 15, 30] as const).map((m) => (
+            {([5, 15, 30] as const).map((m, i) => (
               <Button
                 key={m}
+                ref={i === 0 ? firstPause : undefined}
                 type="button"
                 variant="action"
                 disabled={!!blockedReason || busy !== undefined}
+                focusableWhenDisabled={waiting}
                 aria-busy={busy === m || undefined}
                 aria-describedby={blockedReason ? reasonId : undefined}
                 onClick={() => onPause(m)}
@@ -250,11 +266,14 @@ export function PiholeWidget({
             )}
             data-visible={paused || undefined}
             inert={!paused}
+            onFocus={() => (resumeFocused.current = true)}
+            onBlur={() => (resumeFocused.current = false)}
           >
             <Button
               type="button"
               variant="resume"
               disabled={!!blockedReason || busy !== undefined}
+              focusableWhenDisabled={waiting}
               aria-busy={busy === "resume" || undefined}
               aria-describedby={blockedReason ? reasonId : undefined}
               onClick={onResume}

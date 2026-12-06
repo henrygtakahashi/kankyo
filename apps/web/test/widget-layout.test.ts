@@ -198,3 +198,25 @@ describe.each([
     expect(contrast(checking!.scale.borderColor, checking!.card)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("the age fill when a new Snapshot arrives", () => {
+  it("snaps back to empty at once instead of sweeping backward", async () => {
+    // With motion allowed: under reduced motion the fill never moves smoothly anyway.
+    const firefox = await launchFirefox(1440, 900, { reducedMotion: false });
+    try {
+      await firefox.go(page);
+      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 10");
+      const widths = await firefox.js<{ before: number; after: number }>(`(async () => {
+        const fill = () => document.querySelector("article").querySelector("time").parentElement.previousElementSibling.firstElementChild;
+        const before = fill().getBoundingClientRect().width;
+        window.newSnapshot();
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return { before, after: fill().getBoundingClientRect().width };
+      })()`);
+      expect(widths.before).toBeGreaterThan(100);
+      expect(widths.after).toBeLessThan(1);
+    } finally {
+      firefox.close();
+    }
+  }, 60_000);
+});

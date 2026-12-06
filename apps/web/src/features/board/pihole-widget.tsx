@@ -173,7 +173,10 @@ export function AgeLine({
         aria-hidden="true"
         style={{ ["--ticks" as string]: view.pollSeconds }}
       >
+        {/* Keyed by its Snapshot: within one the fill glides with the clock, and a new one starts
+            it afresh, so it snaps back rather than sweeping backward. */}
         <span
+          key={view.takenAt}
           className={cn(
             "absolute inset-x-0 -bottom-px h-0.5 origin-left bg-ink [transition:transform_1s_linear] motion-reduce:transition-none",
             "group-data-[tone=failure]/age:stale-hatch group-data-[tone=failure]/age:h-1.5 group-data-[tone=failure]/age:transition-none",

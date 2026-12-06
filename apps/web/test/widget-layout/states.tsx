@@ -5,7 +5,7 @@
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/martian-mono";
 import "../../src/index.css";
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Board, PiholeWidget, type PiholeWidgetView } from "../../src/features/board";
 import { UiProviders } from "../../src/providers";
@@ -50,7 +50,16 @@ const states: [string, Partial<PiholeWidgetView>][] = [
   ],
 ];
 
+declare global {
+  interface Window {
+    /** Hands the ok Widget a Snapshot taken right now, as the next poll would. */
+    newSnapshot?: () => void;
+  }
+}
+
 function States() {
+  const [okTakenAt, setOkTakenAt] = useState(base.takenAt);
+  window.newSnapshot = () => setOkTakenAt(NOW);
   return (
     <Board
       statuses={states.map(([, v]) => v.status ?? "ok")}
@@ -58,7 +67,13 @@ function States() {
       widgets={states.map(([title, v], i) => ({
         key: title,
         placement: { x: 0, y: i * 2, w: 4, h: 2 },
-        node: <PiholeWidget view={{ ...base, ...v, title }} now={NOW} onRemove={() => undefined} />,
+        node: (
+          <PiholeWidget
+            view={{ ...base, ...(title === "ok" ? { takenAt: okTakenAt } : {}), ...v, title }}
+            now={NOW}
+            onRemove={() => undefined}
+          />
+        ),
       }))}
     />
   );

@@ -35,10 +35,16 @@ const RECORDER = `() => {
 /**
  * `trustCa` is a PEM root certificate the fresh profile trusts, such as Caddy's internal CA
  * when the container test runs against the deployed name. It needs NSS's certutil.
+ * The browser asks for reduced motion unless `reducedMotion` is false, so layouts are measured
+ * at rest rather than mid-transition.
  */
-export async function launchFirefox(width = 1200, height = 900, { trustCa }: { trustCa?: string } = {}): Promise<Firefox> {
+export async function launchFirefox(
+  width = 1200,
+  height = 900,
+  { trustCa, reducedMotion = true }: { trustCa?: string; reducedMotion?: boolean } = {},
+): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "kankyo-ff-"));
-  writeFileSync(join(profile, "user.js"), 'user_pref("ui.prefersReducedMotion", 1);\n');
+  writeFileSync(join(profile, "user.js"), `user_pref("ui.prefersReducedMotion", ${reducedMotion ? 1 : 0});\n`);
   if (trustCa) {
     execFileSync("certutil", ["-N", "-d", `sql:${profile}`, "--empty-password"]);
     execFileSync("certutil", ["-A", "-d", `sql:${profile}`, "-n", "trusted test root", "-t", "C,,", "-i", trustCa]);

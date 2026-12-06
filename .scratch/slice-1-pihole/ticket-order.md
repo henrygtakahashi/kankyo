@@ -23,5 +23,5 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 08 | Default Widget with live Data points (`08-default-widget-with-live-data-points.md`) | done, merged |
 | 09 | Failure states and stale Capabilities (`09-failure-states-and-stale-capabilities.md`) | done, merged |
 | 10 | Pause/Resume with Audit entries (`10-pause-resume-with-audit-entries.md`) | done, merged |
-| 11 | Container image and deployment (`11-container-image-and-deployment.md`) | done, merged (through Caddy: the PC passed; the Mac and the phone are deferred by the owner; two checks wait for the owner) |
+| 11 | Container image and deployment (`11-container-image-and-deployment.md`) | done, merged (through Caddy: the PC passed; the Mac and the phone are deferred by the owner) |
 | 12 | UI critique and polish (`12-ui-critique-and-polish.md`) | not started, NEXT (waits for the owner's go) |

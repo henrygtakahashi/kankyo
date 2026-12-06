@@ -151,15 +151,15 @@ The owner uses Kankyō only on the PC for now, so Caddy's `remote_ip` allowlist 
 - signing in through Caddy, and the container CSP test;
 - Caddy logging the PC's own address;
 - no published port;
-- a request by name from the server refused.
+- a request by name from the server refused;
+- `KANKYO_TRUSTED_PROXIES` is `172.20.0.2`, Caddy's fixed address, and the `proxy` network holds only `caddy` (`172.20.0.2`) and `kankyo` (`172.20.0.3`);
+- no open port 443 from the internet: the router forwards neither 443 nor 8443, and from the phone on mobile data with the tunnel off, the home public IP's name doesn't open.
 
 **Adding the Mac and the phone is deferred by the owner's decision.** For each device, when it is added:
 1. Add the WireGuard subnet `10.8.0.0/24` to Caddy's `remote_ip` allowlist.
 2. Trust Caddy's root CA on the device (in Firefox's own store too, if it uses Firefox).
 3. Set the Pi-hole as DNS in its WireGuard tunnel.
 4. Then run the checks above that name the Mac and the phone: the name resolving through the tunnel, signing in, their WireGuard addresses in Caddy's log, and rate limiting per device.
-
-Still to run: `KANKYO_TRUSTED_PROXIES` against `docker network inspect proxy` with no other container reaching Kankyō, and no open port 443 from the internet.
 
 ## Consequences to keep in mind
 

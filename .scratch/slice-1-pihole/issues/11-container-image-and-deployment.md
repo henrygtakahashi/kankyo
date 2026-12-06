@@ -13,7 +13,7 @@
 
 **Blocked by:** 10
 
-**Status:** done. Through Caddy, the PC's checks passed (2026-12-06); the Mac and the phone are deferred by the owner's decision, and two checks wait for the owner
+**Status:** done. Through Caddy, the PC's checks passed (2026-12-06); the Mac and the phone are deferred by the owner's decision
 
 - 2026-12-05: Built on `slice-1/11-container`. Decisions and differences worth knowing:
   - **Checked with Podman, not Docker.** This development machine has Podman 6.2.1 (rootless) and no Docker. It built the `Dockerfile` as it is and ran the container with the same settings `compose.yaml` gives (`--user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges`, the two volumes). `compose.yaml` itself was parsed, not run: there is no compose tool here. The first `docker compose up -d --build` on the homelab is its real run.
@@ -55,10 +55,10 @@ Ticket 04's pending criterion points here. These need the owner's network, so ea
   - [ ] **The Mac and the phone** through WireGuard: deferred by the owner's decision (see above).
 - **Only Caddy is trusted, and only Caddy reaches Kankyō:**
   - [x] Kankyō publishes no port: `curl http://192.168.1.2:3000` from the PC timed out.
-  - [ ] `KANKYO_TRUSTED_PROXIES` is Caddy's single address on `proxy`, and no other container on `proxy` reaches Kankyō directly: not in the owner's results yet (`docker network inspect proxy`, and `wget` from another container on it, as in `docs/deployment.md`).
+  - [x] `KANKYO_TRUSTED_PROXIES` in the running container is `172.20.0.2`, Caddy's fixed address on `proxy` (checked with `printenv` and `docker inspect`). The `proxy` network holds only `caddy` (`172.20.0.2`) and `kankyo` (`172.20.0.3`), so no other container can reach Kankyō.
 - **Each device keeps its own address:**
   - [x] Caddy's access log shows `remote_ip` and `client_ip` `192.168.1.20` for the PC, not a Docker address. The session cookie is logged as `REDACTED`.
   - [ ] The WireGuard addresses, and login rate limiting per device (wrong passwords from the phone, then a correct sign-in from the PC): deferred with the Mac and the phone.
 - **Everything else is refused:**
   - [x] From the server itself (`192.168.1.2`, not on the allowlist), `curl --resolve kankyo.home.arpa:443:192.168.1.2 https://kankyo.home.arpa/` had its connection aborted (curl error 92, no HTTP status), while the PC's Firefox still opened Kankyō. Testing by IP address alone proves nothing: TLS fails before the allowlist is reached.
-  - [ ] No open port 443 on the home IP from the internet: not in the owner's results yet.
+  - [x] No open port 443 on the home IP from the internet: the router has no port-forwarding rule for 443 (or 8443), and from the phone on mobile data with the tunnel off, `https://wg.example.com` (the home public IP) does not open.

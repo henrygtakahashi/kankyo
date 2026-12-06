@@ -94,6 +94,31 @@ describe("Resume blocking", () => {
   });
 });
 
+describe("after an Action fails", () => {
+  const statusOnBoard = async () => {
+    const body = await (await kankyo.client.api.board.$get()).json();
+    return body.widgets[0]!.status;
+  };
+
+  it("shows the Status as unknown (checking) while the re-poll runs, not the ok from before the failure", async () => {
+    const id = await addPihole();
+    expect(await statusOnBoard()).toBe("ok");
+    pihole.hang();
+    expect(await (await act(id, "pause_blocking", { duration_minutes: 5 })).json()).toEqual({ result: "error", error: "unreachable" });
+    expect(await statusOnBoard()).toBe("unknown");
+    await kankyo.idle();
+    expect(await statusOnBoard()).toBe("down");
+  });
+
+  it("keeps the Status when the Instance answered and the Action itself was refused", async () => {
+    const id = await addPihole();
+    pihole.expireSessions();
+    pihole.setPassword("a new app password");
+    expect(await (await act(id, "pause_blocking", { duration_minutes: 5 })).json()).toEqual({ result: "error", error: "credential_rejected" });
+    expect(await statusOnBoard()).toBe("ok");
+  });
+});
+
 describe("the Audit trail", () => {
   it("records each attempt with copies of who, from where, which App and Instance, the parameters and the result", async () => {
     const id = await addPihole();

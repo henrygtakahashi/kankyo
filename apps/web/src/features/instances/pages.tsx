@@ -1,4 +1,4 @@
-import type { InstanceView } from "@kankyo/core";
+import type { InstanceView, StatusesResponse } from "@kankyo/core";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PageFoot } from "../../components/page-foot";
@@ -9,6 +9,7 @@ import { AddInstanceForm } from "./add-instance-form";
 import { InstanceList } from "./instance-list";
 import { InstanceSettings } from "./instance-settings";
 import { addInstanceApi, instanceApi } from "./instances-api";
+import { useLiveStatuses } from "./live-status";
 
 function useTitle(title: string) {
   useEffect(() => {
@@ -40,8 +41,17 @@ function Failed() {
   return <p className="text-pretty text-danger">{copy.instances.failed}</p>;
 }
 
-export function InstancesPage({ username, instances }: { username: string; instances: InstanceView[] | "failed" }) {
+export function InstancesPage({
+  username,
+  instances,
+  statuses: initialStatuses,
+}: {
+  username: string;
+  instances: InstanceView[] | "failed";
+  statuses: StatusesResponse | "failed";
+}) {
   useTitle(copy.instances.title);
+  const { statuses, now } = useLiveStatuses(initialStatuses);
   return (
     <InstancesFrame username={username}>
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
@@ -53,7 +63,7 @@ export function InstancesPage({ username, instances }: { username: string; insta
           {copy.instances.add}
         </Button>
       </div>
-      {instances === "failed" ? <Failed /> : <InstanceList instances={instances} />}
+      {instances === "failed" ? <Failed /> : <InstanceList instances={instances} statuses={statuses} now={now} />}
     </InstancesFrame>
   );
 }
@@ -75,15 +85,18 @@ export function AddInstancePage({ username, onSaved }: { username: string; onSav
 export function InstancePage({
   username,
   instance,
+  statuses: initialStatuses,
   onDeleted,
   reviewCertificate = false,
 }: {
   username: string;
   instance: InstanceView | "missing" | "failed";
+  statuses: StatusesResponse | "failed";
   onDeleted: () => void;
   reviewCertificate?: boolean;
 }) {
   useTitle(typeof instance === "string" ? copy.instances.title : instance.name);
+  const { statuses, now } = useLiveStatuses(initialStatuses);
   return (
     <InstancesFrame username={username}>
       <div className="max-w-[40rem]">
@@ -93,7 +106,12 @@ export function InstancePage({
         ) : instance === "missing" ? (
           <p className="text-pretty text-ink">{copy.instances.notFound}</p>
         ) : (
-          <InstanceSettings key={instance.id} instance={instance} port={instanceApi(instance.id)}
+          <InstanceSettings
+            key={instance.id}
+            instance={instance}
+            live={statuses?.find((s) => s.instanceId === instance.id)}
+            now={now}
+            port={instanceApi(instance.id)}
             onDeleted={onDeleted}
             reviewCertificate={reviewCertificate}
           />

@@ -29,6 +29,7 @@ import { LogOutEverywhere } from "../../src/features/auth";
 import { ThemeSwitch } from "../../src/components/theme-switch";
 import { ActivityList } from "../../src/features/activity";
 import { PiholeWidget } from "../../src/features/board";
+import { InstanceList } from "../../src/features/instances";
 
 const NOW = Date.UTC(2026, 11, 5, 12, 0, 0);
 
@@ -155,6 +156,25 @@ function Gallery() {
           actionsEnabled: true,
           placeholders: [],
         }}
+      />
+      {/* Live Statuses: ok, down, and checking… with no data yet. */}
+      <InstanceList
+        now={NOW}
+        instances={(["i1", "i2", "i3"] as const).map((id, i) => ({
+          id,
+          app: "pihole",
+          name: ["Basement Pi-hole", "Attic Pi-hole", "Garage Pi-hole"][i]!,
+          url: "https://10.0.0.2",
+          actionsEnabled: false,
+          certificateFingerprint: null,
+          credentialSavedAt: NOW / 1000 - 86_400,
+          lastTest: { at: NOW / 1000 - 86_400, result: i === 1 ? "unreachable" : "ok" },
+        }))}
+        statuses={[
+          { instanceId: "i1", status: "ok", statusDetail: null, snapshotTakenAt: NOW / 1000 - 12 },
+          { instanceId: "i2", status: "down", statusDetail: null, snapshotTakenAt: NOW / 1000 - 240 },
+          { instanceId: "i3", status: "unknown", statusDetail: null, snapshotTakenAt: null },
+        ]}
       />
       <ActivityList
         now={NOW}

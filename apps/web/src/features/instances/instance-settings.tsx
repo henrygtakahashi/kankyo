@@ -1,4 +1,4 @@
-import { appName, type ConnectionOutcome, type InstanceView } from "@kankyo/core";
+import { appName, type ConnectionOutcome, type InstanceStatus, type InstanceView } from "@kankyo/core";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertDialog,
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Field } from "../../components/field";
 import { copy } from "../../lib/copy";
+import { LiveStatus } from "./live-status";
 import { CertificateToTrust, Fingerprint, fingerprintOf, outcomeSentence, ResultMark } from "./outcome";
 import type { InstancePort, SaveResult, TestResult } from "./port";
 
@@ -46,17 +47,23 @@ function Said({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | 
 }
 
 /**
- * An Instance's page: what is known about its connection (only when the password was saved,
- * never the password), and everything the owner can change. Each part acts on its own and says
- * its result in words under its control.
+ * An Instance's page: its live Status beside its name, what is known about its connection (only
+ * when the password was saved, never the password; the connection test is the last one, not the
+ * current state), and everything the owner can change. Each part acts on its own and says its
+ * result in words under its control.
  */
 export function InstanceSettings({
   instance: initial,
+  live,
+  now = Date.now(),
   port,
   onDeleted,
   reviewCertificate = false,
 }: {
   instance: InstanceView;
+  /** The live Status; left out when it didn't load, rather than guessed. */
+  live?: InstanceStatus | undefined;
+  now?: number;
   port: InstancePort;
   onDeleted: () => void;
   /** Arrived from the Board's "Review the certificate": test at once so both fingerprints show. */
@@ -72,6 +79,7 @@ export function InstanceSettings({
         <p className="mono break-all text-muted">
           {app} · {instance.url}
         </p>
+        {live ? <LiveStatus live={live} now={now} className="mt-2" /> : null}
       </header>
       <Connection instance={instance} port={port} onChange={setInstance} testNow={reviewCertificate} />
       <ReplaceCredential instance={instance} port={port} onChange={setInstance} />
@@ -284,6 +292,11 @@ function ActionsSwitch({ instance, port, onChange }: PartProps) {
   const hintId = useId();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<"changed" | "failed">();
+  // Arrived from a Widget's "Allow Actions" (#actions): the switch takes focus, which also scrolls to it.
+  const control = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (location.hash === "#actions") control.current?.focus();
+  }, []);
 
   async function toggle(actionsEnabled: boolean) {
     setBusy(true);
@@ -298,6 +311,7 @@ function ActionsSwitch({ instance, port, onChange }: PartProps) {
     <Section title={copy.instances.actionsTitle}>
       <div className="flex items-start gap-3">
         <Switch
+          ref={control}
           className="mt-0.5"
           checked={instance.actionsEnabled}
           disabled={busy}

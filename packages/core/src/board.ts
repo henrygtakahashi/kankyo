@@ -68,3 +68,19 @@ export interface BoardResponse {
   now: number;
   widgets: BoardWidget[];
 }
+
+/** One Instance's live Status, as the poller sees it now. */
+export interface InstanceStatus {
+  instanceId: string;
+  status: Status;
+  statusDetail: StatusDetail | null;
+  /** When the last Snapshot was taken, in Unix seconds; null when there is none yet. */
+  snapshotTakenAt: number | null;
+}
+
+/** What GET /api/statuses returns: every Instance's live Status, for the Instance pages. */
+export interface StatusesResponse {
+  /** The server's time, in Unix milliseconds, so ages are measured against one clock. */
+  now: number;
+  statuses: InstanceStatus[];
+}

@@ -44,10 +44,17 @@ function showWith(state: Partial<Omit<BoardActions, "run">>, ...widgets: BoardWi
   render(
     <LiveBoard response={response} now={NOW} onRemove={onRemove} actions={{ run, pending: {}, failures: {}, ...state }} />,
   );
-  return Object.assign(within(screen.getByRole("article", { name: "DNS" })), { onRemove, run });
+  return Object.assign(within(screen.getByRole("article", { name: "DNS, Basement Pi-hole" })), { onRemove, run });
 }
 
 const PAUSES = ["5 min", "15 min", "30 min"];
+
+/** What a screen reader gets from the age words: everything but what is hidden from it. */
+function spokenAge(dns: ReturnType<typeof show>): string {
+  const words = dns.getByRole("time").previousElementSibling!.cloneNode(true) as HTMLElement;
+  for (const hidden of words.querySelectorAll("[aria-hidden=true]")) hidden.remove();
+  return words.textContent.replace(/\s+/g, " ").trim();
+}
 
 const MIN = 60;
 /** A Widget whose last Snapshot is `age` seconds old, in the given Status. */
@@ -72,9 +79,9 @@ describe("the Board from the server's response", () => {
     expect(dns.getAllByRole("definition")[0]!.textContent).toBe("paused · 4:48 left");
   });
 
-  it("shows how old the Snapshot is", () => {
+  it("shows how old the Snapshot is, in full words for screen readers", () => {
     const dns = show(widget({ value: "disabled" }));
-    expect(dns.getByText("updated 12 s ago")).toBeTruthy();
+    expect(spokenAge(dns)).toBe("updated 12 seconds ago");
   });
 
   it("offers Pause for 5, 15 and 30 minutes with Actions on, and sends the chosen one", async () => {
@@ -97,9 +104,25 @@ describe("the Board from the server's response", () => {
     expect(dns.queryAllByRole("button", { hidden: true })).toEqual([]);
   });
 
-  it("waits while an Action is out: the pressed button is busy and none can be pressed again", () => {
+  it("says Actions are off where the Action row would be, with a link to the switch on the Instance's page", () => {
+    const off = widget({ value: "enabled" });
+    const dns = show({ ...off, instance: { ...off.instance, actionsEnabled: false } });
+    const link = dns.getByRole("link", { name: "Allow Actions for Basement Pi-hole" });
+    expect(link.textContent).toBe("Allow Actions");
+    expect(link.getAttribute("href")).toBe("/instances/i1#actions");
+    expect(link.closest("p")?.textContent).toBe("Actions are off. Allow Actions");
+  });
+
+  it("says nothing about Actions while they are on", () => {
+    const dns = show(widget({ value: "enabled" }));
+    expect(dns.queryByText(/Actions are off/)).toBeNull();
+  });
+
+  it("waits while an Action is out: the pressed button is busy and none can be pressed again", async () => {
     const dns = showWith({ pending: { i1: 15 } }, widget({ value: "enabled" }));
-    for (const name of PAUSES) expect(dns.getByRole("button", { name })).toHaveProperty("disabled", true);
+    for (const name of PAUSES) expect(dns.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+    for (const name of PAUSES) await userEvent.click(dns.getByRole("button", { name }));
+    expect(dns.run).not.toHaveBeenCalled();
     expect(dns.getByRole("button", { name: "15 min" }).getAttribute("aria-busy")).toBe("true");
     expect(dns.getByRole("button", { name: "5 min" }).getAttribute("aria-busy")).toBeNull();
   });
@@ -110,6 +133,14 @@ describe("the Board from the server's response", () => {
     expect(said.textContent).toBe("Pause failed: instance unreachable.");
     // Still offered: the failure isn't the Status.
     expect(dns.getByRole("button", { name: "5 min" })).toHaveProperty("disabled", false);
+  });
+
+  it("after an Action fails as unreachable, shows checking… beside the failure, not the ok from before", () => {
+    const dns = showWith({ failures: { i1: "Pause failed: instance unreachable." } }, failing("unknown", 20));
+    expect(dns.getByRole("status").textContent).toBe("Pause failed: instance unreachable.");
+    expect(spokenAge(dns)).toBe("checking…, last data 20 seconds ago");
+    for (const name of PAUSES)
+      expect(dns.getByRole("button", { name, description: "Actions wait for the check to finish." })).toHaveProperty("disabled", true);
   });
 
   it("says when there is no data yet, before the first poll", () => {
@@ -127,13 +158,19 @@ describe("the Board from the server's response", () => {
 
 describe("a Widget whose Instance isn't ok", () => {
   it.each([
-    ["down", "down · last data 4 min ago"],
-    ["auth_error", "invalid password · last data 4 min ago"],
-    ["unknown", "checking… · last data 4 min ago"],
-  ] as const)("keeps its last readings and says %s with the data's age", (status, words) => {
+    ["down", "down, last data 4 minutes ago"],
+    ["auth_error", "invalid password, last data 4 minutes ago"],
+    ["unknown", "checking…, last data 4 minutes ago"],
+  ] as const)("keeps its last readings and says %s with the data's age, in full words for screen readers", (status, words) => {
     const dns = show(failing(status, 4 * MIN));
-    expect(dns.getByText(words)).toBeTruthy();
+    expect(spokenAge(dns)).toBe(words);
     expect(dns.getAllByRole("definition").map((d) => d.textContent).slice(1, 2)).toEqual(["812"]);
+  });
+
+  it("keeps the exact time of the last data on the age words, for when the clock is hidden on narrow screens", () => {
+    const dns = show(failing("auth_error", 4 * MIN));
+    const clock = dns.getByRole("time");
+    expect(clock.previousElementSibling?.getAttribute("title")).toBe(clock.textContent);
   });
 
   it("says a changed certificate in words, which link to review it on the Instance's page, never trusting it from here", () => {
@@ -141,7 +178,7 @@ describe("a Widget whose Instance isn't ok", () => {
     const review = dns.getByRole("link", { name: "Review certificate for Basement Pi-hole" });
     // The words in the age line are the link: no extra line.
     expect(review.textContent).toBe("certificate changed");
-    expect(review.parentElement?.textContent).toBe("down · certificate changed · last data 4 min ago");
+    expect(spokenAge(dns)).toBe("down, certificate changed, last data 4 minutes ago");
     expect(review.getAttribute("href")).toBe("/instances/i1?review=certificate");
     expect(dns.queryByRole("button", { name: /trust/i })).toBeNull();
   });
@@ -149,7 +186,7 @@ describe("a Widget whose Instance isn't ok", () => {
   it.each([
     ["down", "Actions are unavailable while the Instance is down."],
     ["auth_error", "Actions are unavailable until the password is replaced."],
-    ["unknown", "Actions wait for the first check to finish."],
+    ["unknown", "Actions wait for the check to finish."],
   ] as const)("disables every Action button while %s, and says why", (status, reason) => {
     const dns = show(failing(status, 4 * MIN, { snapshotTakenAt: NOW / 1000 - 240 }));
     for (const name of PAUSES) {
@@ -157,6 +194,15 @@ describe("a Widget whose Instance isn't ok", () => {
       expect(button).toHaveProperty("disabled", true);
     }
     expect(dns.getByText(reason)).toBeTruthy();
+  });
+
+  it("keeps two Widgets with the same title apart: each is named by its Instance and says its own reason", () => {
+    const attic = failing("auth_error", 4 * MIN, { id: "i2-widget", instance: { id: "i2", name: "Attic Pi-hole", app: "pihole", actionsEnabled: true } });
+    render(<LiveBoard response={{ now: NOW, widgets: [failing("down", 4 * MIN), attic] }} now={NOW} onRemove={vi.fn()} actions={{ run: vi.fn(), pending: {}, failures: {} }} />);
+    const basement = within(screen.getByRole("article", { name: "DNS, Basement Pi-hole" }));
+    const atticWidget = within(screen.getByRole("article", { name: "DNS, Attic Pi-hole" }));
+    expect(basement.getByRole("button", { name: "5 min", description: "Actions are unavailable while the Instance is down." })).toBeTruthy();
+    expect(atticWidget.getByRole("button", { name: "5 min", description: "Actions are unavailable until the password is replaced." })).toBeTruthy();
   });
 
   it("has no review link when the Instance is down for another reason", () => {

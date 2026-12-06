@@ -1,10 +1,11 @@
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { StatusGlyph, type GlyphShape } from "../../components/status-glyph";
-import { formatAge, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
+import { formatAge, formatAgeSpoken, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
 import type { Blocking, PiholeWidgetView, Placeholder, Status } from "./view";
 
 const STATUS_TEXT: Record<Status, string> = {
@@ -21,7 +22,7 @@ const STATUS_SHAPE: Record<Status, GlyphShape> = { ok: "dot", down: "crossed-squ
 const ACTION_BLOCKED_REASON: Record<Exclude<Status, "ok">, string> = {
   down: "Actions are unavailable while the Instance is down.",
   auth_error: "Actions are unavailable until the password is replaced.",
-  unknown: "Actions wait for the first check to finish.",
+  unknown: "Actions wait for the check to finish.",
 };
 
 /** Shape carries the status as much as colour does: dot, crossed square, triangle, dashed ring. */
@@ -79,8 +80,43 @@ function PercentScale({ value }: { value: number }) {
 }
 
 /**
+ * Below these widths of the age line (rem, so they follow the text size), a failure state's words
+ * don't fit beside the clock even at their longest ("59 min ago"): they drop "last data" (and the
+ * certificate case its "down", which the Status mark already says) and the clock steps aside. Both
+ * stay for screen readers. Literal class names, so Tailwind sees them.
+ */
+const NARROW: Record<Exclude<Status, "ok">, string> = {
+  down: "@max-[19rem]/age:sr-only",
+  auth_error: "@max-[25rem]/age:sr-only",
+  unknown: "@max-[21.5rem]/age:sr-only",
+};
+const NARROW_CERTIFICATE = "@max-[30rem]/age:sr-only";
+
+/** " · " drawn, ", " spoken. */
+function Separator() {
+  return (
+    <>
+      <span aria-hidden="true"> · </span>
+      <span className="sr-only">, </span>
+    </>
+  );
+}
+
+/** "4 min ago" drawn, "4 minutes ago" spoken. */
+function Age({ seconds }: { seconds: number }) {
+  return (
+    <>
+      <span aria-hidden="true">{formatAge(seconds)}</span>
+      <span className="sr-only">{formatAgeSpoken(seconds)}</span>
+    </>
+  );
+}
+
+/**
  * The age line: a ruler spanning one poll interval, filled by how old the Snapshot is. Fresh data
- * sweeps it every interval; data older than the interval overruns it and says so in words.
+ * sweeps it every interval; data older than the interval overruns it and says so in words. A
+ * failure (down, invalid password) hatches it in the danger tone; checking… is a quiet dashed
+ * line, since it isn't a failure. The words never wrap: where the Widget is narrow they shorten.
  */
 export function AgeLine({
   view,
@@ -97,37 +133,64 @@ export function AgeLine({
     );
   }
   const ageSeconds = (now - view.takenAt) / 1000;
-  const stale = view.status !== "ok";
-  const fill = stale ? 1 : Math.min(1, ageSeconds / view.pollSeconds);
-  const label: React.ReactNode =
-    view.status === "down"
-      ? view.statusDetail === "certificate_changed"
-        ? <>down · <CertificateChanged view={view} /> · last data {formatAge(ageSeconds)}</>
-        : `down · last data ${formatAge(ageSeconds)}`
-      : view.status === "auth_error"
-        ? `invalid password · last data ${formatAge(ageSeconds)}`
-        : view.status === "unknown"
-          ? `checking… · last data ${formatAge(ageSeconds)}`
-          : `updated ${formatAge(ageSeconds)}`;
+  const tone = view.status === "ok" ? "fresh" : view.status === "unknown" ? "checking" : "failure";
+  const fill = tone === "fresh" ? Math.min(1, ageSeconds / view.pollSeconds) : tone === "failure" ? 1 : 0;
+  const certificate = view.status === "down" && view.statusDetail === "certificate_changed";
+  const narrow = view.status === "ok" ? undefined : certificate ? NARROW_CERTIFICATE : NARROW[view.status];
+  const lastData = <span className={narrow}>last data </span>;
+  const words: React.ReactNode =
+    view.status === "ok" ? (
+      <>
+        updated <Age seconds={ageSeconds} />
+      </>
+    ) : certificate ? (
+      <>
+        <span className={narrow}>
+          down
+          <Separator />
+        </span>
+        <CertificateChanged view={view} />
+        <Separator />
+        {lastData}
+        <Age seconds={ageSeconds} />
+      </>
+    ) : (
+      <>
+        {STATUS_TEXT[view.status]}
+        <Separator />
+        {lastData}
+        <Age seconds={ageSeconds} />
+      </>
+    );
+  const clock = formatClock(view.takenAt);
   return (
-    <div className="group/age grid gap-2" data-stale={stale}>
+    <div className="group/age @container/age grid gap-2" data-stale={tone !== "fresh"} data-tone={tone}>
       <span
-        className="scale-ticks relative block h-1.5 border-b border-faint [--tick-color:var(--color-rule)]"
+        className={cn(
+          "relative block h-1.5 border-b",
+          tone === "checking" ? "border-dashed border-muted" : "scale-ticks border-faint [--tick-color:var(--color-rule)]",
+        )}
         aria-hidden="true"
         style={{ ["--ticks" as string]: view.pollSeconds }}
       >
+        {/* Keyed by its Snapshot: within one the fill glides with the clock, and a new one starts
+            it afresh, so it snaps back rather than sweeping backward. */}
         <span
+          key={view.takenAt}
           className={cn(
             "absolute inset-x-0 -bottom-px h-0.5 origin-left bg-ink [transition:transform_1s_linear] motion-reduce:transition-none",
-            "group-data-[stale=true]/age:stale-hatch group-data-[stale=true]/age:h-1.5 group-data-[stale=true]/age:transition-none",
+            "group-data-[tone=failure]/age:stale-hatch group-data-[tone=failure]/age:h-1.5 group-data-[tone=failure]/age:transition-none",
+            "group-data-[tone=checking]/age:hidden",
           )}
           style={{ transform: `scaleX(${fill})` }}
         />
       </span>
       <p className="flex justify-between gap-3 text-muted">
-        <span className="mono min-w-0 group-data-[stale=true]/age:text-danger">{label}</span>
-        <time className="mono flex-none" dateTime={new Date(view.takenAt).toISOString()}>
-          {formatClock(view.takenAt)}
+        <span className="mono min-w-0 whitespace-nowrap group-data-[tone=failure]/age:text-danger" title={clock}>
+          {words}
+        </span>
+        <time className={cn("mono flex-none", narrow)} dateTime={new Date(view.takenAt).toISOString()}>
+          {clock}
         </time>
       </p>
     </div>
@@ -176,14 +239,30 @@ export function PiholeWidget({
   const snap = view.snapshot;
   const stale = view.status !== "ok";
   const blockedReason = view.status === "ok" ? undefined : ACTION_BLOCKED_REASON[view.status];
-  const reasonId = `${view.title}-actions-reason`;
+  // Ids from React, not the title: two Widgets may share a title ("DNS" for every Pi-hole).
+  const reasonId = useId();
   const paused = snap?.blocking.state === "paused" || snap?.blocking.state === "disabled";
+  // Buttons that can't be pressed stay focusable while an Action is out or focus is in the row,
+  // so the pressed one keeps keyboard focus even when the Instance comes back checking…; once
+  // focus leaves the row, blocked buttons drop out of the Tab order again.
+  const [rowFocused, setRowFocused] = useState(false);
+  const holdFocus = busy !== undefined || rowFocused;
+  const firstPause = useRef<HTMLButtonElement>(null);
+  const resumeFocused = useRef(false);
+  // Resume leaves when blocking resumes; if it held focus, focus goes to the first Pause button
+  // instead of falling back to the page.
+  useLayoutEffect(() => {
+    if (!paused && resumeFocused.current) {
+      resumeFocused.current = false;
+      firstPause.current?.focus();
+    }
+  }, [paused]);
 
   return (
-    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-labelledby={`${view.title}-title`}>
+    <Card render={<article />} className="grid content-start gap-4 p-4" data-status={view.status} aria-label={`${view.title}, ${view.instanceName}`}>
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h2 id={`${view.title}-title`} className="text-body leading-[1.3] font-[650]">
+          <h2 className="text-body leading-[1.3] font-[650]">
             {view.title}
           </h2>
           <p className="text-label text-muted">{view.instanceName}</p>
@@ -222,17 +301,25 @@ export function PiholeWidget({
       <AgeLine view={view} now={now} />
 
       {view.actionsEnabled && onPause && onResume ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 narrow:not-has-[>p]:flex-nowrap narrow:not-has-[>p]:gap-2">
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 narrow:not-has-[>p]:flex-nowrap narrow:not-has-[>p]:gap-2"
+          onFocus={() => setRowFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setRowFocused(false);
+          }}
+        >
           <div className="flex items-center gap-1" role="group" aria-label="Pause blocking for">
             <span className="mr-1 text-label font-[550] narrow:hidden" aria-hidden="true">
               Pause
             </span>
-            {([5, 15, 30] as const).map((m) => (
+            {([5, 15, 30] as const).map((m, i) => (
               <Button
                 key={m}
+                ref={i === 0 ? firstPause : undefined}
                 type="button"
                 variant="action"
                 disabled={!!blockedReason || busy !== undefined}
+                focusableWhenDisabled={holdFocus}
                 aria-busy={busy === m || undefined}
                 aria-describedby={blockedReason ? reasonId : undefined}
                 onClick={() => onPause(m)}
@@ -250,11 +337,14 @@ export function PiholeWidget({
             )}
             data-visible={paused || undefined}
             inert={!paused}
+            onFocus={() => (resumeFocused.current = true)}
+            onBlur={() => (resumeFocused.current = false)}
           >
             <Button
               type="button"
               variant="resume"
               disabled={!!blockedReason || busy !== undefined}
+              focusableWhenDisabled={holdFocus}
               aria-busy={busy === "resume" || undefined}
               aria-describedby={blockedReason ? reasonId : undefined}
               onClick={onResume}
@@ -277,6 +367,18 @@ export function PiholeWidget({
             </p>
           ) : null}
         </div>
+      ) : !view.actionsEnabled && view.instanceHref ? (
+        // Where the Action row would be: why there is none, and the way to the switch.
+        <p className="border-t border-rule pt-3 text-label text-muted">
+          Actions are off.{" "}
+          <a
+            href={`${view.instanceHref}#actions`}
+            aria-label={`Allow Actions for ${view.instanceName}`}
+            className="font-medium text-ink underline decoration-rule decoration-1 underline-offset-[0.2em] hover:decoration-ink"
+          >
+            Allow Actions
+          </a>
+        </p>
       ) : null}
     </Card>
   );

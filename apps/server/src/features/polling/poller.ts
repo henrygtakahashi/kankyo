@@ -43,11 +43,15 @@ export class Poller {
    * once so the Board shows the result without waiting for the interval (spec). After an Action
    * that worked it resolves once the re-poll is done; after a failure it answers at once and the
    * re-poll runs on its own, so an unreachable Instance doesn't keep the owner waiting twice.
+   * Until that re-poll answers, an unreachable Instance's Status is unknown: the ok it had
+   * before is no longer known to be true.
    */
   async act(instance: InstanceView, action: string, params: Record<string, unknown>): Promise<ActionOutcome> {
     const outcome = this.#sessions.run(instance.id, this.#target(instance), action, params);
     this.#track(outcome.then(() => undefined));
     const result = await outcome;
+    if (result.result === "error" && result.error === "unreachable" && findInstance(this.#ctx, instance.id))
+      this.#setStatus(instance.id, "unknown", null);
     const repoll = this.pollNow(instance.id);
     if (result.result === "ok") await repoll;
     return result;
@@ -66,6 +70,13 @@ export class Poller {
   #track(work: Promise<void>): void {
     const run = work.finally(() => this.#inFlight.delete(run));
     this.#inFlight.add(run);
+  }
+
+  #setStatus(instanceId: string, status: Status, detail: StatusDetail | null): void {
+    const before = this.statusOf(instanceId);
+    this.#status.set(instanceId, { status, detail });
+    if (before.status !== status || before.detail !== detail)
+      this.#ctx.logger.info("poll: status changed", { instanceId, status, ...(detail ? { detail } : {}) });
   }
 
   /** The Instance's Status, and why when there is more to say; unknown until its first poll. */
@@ -104,11 +115,7 @@ export class Poller {
     // Deleted or shut down while the read was out: keep nothing from it.
     if (this.#stopped || !findInstance(ctx, instanceId)) return;
     if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: unixSeconds(ctx.clock) });
-    const before = this.statusOf(instanceId);
-    const detail = result.status === "down" ? (result.detail ?? null) : null;
-    this.#status.set(instanceId, { status: result.status, detail });
-    if (before.status !== result.status || before.detail !== detail)
-      ctx.logger.info("poll: status changed", { instanceId, status: result.status, ...(detail ? { detail } : {}) });
+    this.#setStatus(instanceId, result.status, result.status === "down" ? (result.detail ?? null) : null);
     this.#timers.set(
       instanceId,
       ctx.clock.after(ctx.integrationFor(instance.app).pollSeconds * 1000, () => void this.pollNow(instanceId)),

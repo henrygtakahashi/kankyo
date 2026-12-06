@@ -13,6 +13,13 @@ export function formatAge(seconds: number): string {
   return `${Math.floor(seconds / 3600)} h ago`;
 }
 
+/** The same age in full words, for screen readers: "12 seconds ago", "1 minute ago", "2 hours ago". */
+export function formatAgeSpoken(seconds: number): string {
+  const [n, unit] =
+    seconds < 60 ? [Math.max(0, Math.floor(seconds)), "second"] : seconds < 3600 ? [Math.floor(seconds / 60), "minute"] : [Math.floor(seconds / 3600), "hour"];
+  return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+}
+
 /** "6:52" */
 export function formatRemaining(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));

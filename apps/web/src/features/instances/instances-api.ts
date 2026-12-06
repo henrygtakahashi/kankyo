@@ -1,4 +1,4 @@
-import type { ConnectionOutcome, InstanceView } from "@kankyo/core";
+import type { ConnectionOutcome, InstanceView, StatusesResponse } from "@kankyo/core";
 import { api, attempt } from "../../lib/api";
 import type { AddInstancePort, InstancePort, SaveResult, TestResult } from "./port";
 
@@ -77,4 +77,10 @@ export async function loadInstance(id: string): Promise<InstanceView | "missing"
   if (res === "unreachable") return "failed";
   if (res.status === 404) return "missing";
   return res.ok ? ((await res.json()) as InstanceView) : "failed";
+}
+
+/** Every Instance's live Status, or "failed" when Kankyō couldn't answer. */
+export async function loadStatuses(): Promise<StatusesResponse | "failed"> {
+  const res = await attempt(() => api.statuses.$get());
+  return res !== "unreachable" && res.ok ? ((await res.json()) as StatusesResponse) : "failed";
 }

@@ -4,6 +4,7 @@ import { activityRoutes } from "../features/audit/index.js";
 import { publicAuthRoutes, requireSession, sessionRoutes, type AuthContext } from "../features/auth/index.js";
 import { boardRoutes, type BoardContext } from "../features/board/index.js";
 import { instanceRoutes } from "../features/instances/index.js";
+import { statusRoutes } from "../features/polling/index.js";
 import { pageRoutes } from "../features/web-app/index.js";
 import { sameOriginOnly } from "./http/same-origin.js";
 import { securityHeaders } from "./http/security-headers.js";
@@ -17,6 +18,7 @@ export function buildApp(ctx: AuthContext & BoardContext & ActionsContext, webRo
     .route("/", sessionRoutes(ctx))
     .route("/instances", instanceRoutes(ctx))
     .route("/board", boardRoutes(ctx))
+    .route("/statuses", statusRoutes(ctx))
     .route("/actions", actionRoutes(ctx))
     .route("/activity", activityRoutes(ctx));
 

@@ -28,6 +28,8 @@
     - `apps/web/test/container-csp.test.ts`, opt-in like the Pi-hole contract test: with `KANKYO_CONTAINER_URL` it checks the container sends the same CSP as development, and that the login page renders in Firefox with no violation; with `KANKYO_CONTAINER_PASSWORD` too, also the Board, Instances, Add Instance and Activity. It passed against the container. It is skipped in the normal run.
   - **Seen running:** first start printed the setup code in the log; setup created the owner; login worked; the password never appeared in the log. After a restart, and again after removing the container and starting a new one on the same volumes, the owner could still log in, the old session still held, and the setup code was not printed again.
 
+- 2026-12-06: Deployed by the owner on the homelab, from a git bundle, with `docker compose up -d --build`; it answers at `https://kankyo.home.arpa` with Caddy's certificate trusted. The container CSP test needed Caddy's root in its fresh Firefox profile and in Node: `KANKYO_CONTAINER_CA` and `NODE_USE_SYSTEM_CA=1`, added on `fix/container-csp-ca` (merged). The owner then ran it signed in, and it passed.
+
 - [x] A Dockerfile and a compose file for the single container, built locally
 - [x] The base image is pinned by version and digest, and `docs/deployment.md` says how and when the owner updates it
 - [x] The container runs as a non-root user with a read-only root filesystem; only `/data` and `/keys` are writable
@@ -38,7 +40,7 @@
 - [x] No published port: Caddy reaches the container on the `proxy` network (Caddy itself is in the checks below)
 - [x] The container starts, and a first run creates the owner (setup code from the container log)
 - [x] Data survives a container restart (the owner can still log in)
-- [x] The CSP test passes against the container
+- [x] The CSP test passes against the container (locally under Podman, and on 2026-12-06 by the owner against the deployed `https://kankyo.home.arpa`, signed-in pages included: 3 of 3)
 - [x] Every check in "Checks through Caddy" below (ticket 04's pending criterion) is completed and recorded here, or explicitly left for the owner, unticked, with the steps to run it: **all four are left for the owner**, with their steps in `docs/deployment.md` ("First start" and "Checks")
 - [x] Merged into `main` locally (no push, no remote)
 

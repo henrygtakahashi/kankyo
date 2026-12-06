@@ -10,7 +10,7 @@
 
 **Blocked by:** 00, 09
 
-**Status:** done, except the manual acceptance check, which waits for the owner
+**Status:** done
 
 - 2026-12-05: Built on `slice-1/10-pause-resume`, every commit passing the full tests, lint, typecheck and build. Decisions and differences worth knowing:
   - **The owner's visual decisions:**
@@ -66,4 +66,4 @@
 - [x] The `audit_log` table accepts account events: `app` and `instance_name` are nullable (deferred from ticket 04)
 - [x] The glossary's **Audit entry** definition covers account events as well as Actions (deferred from ticket 04)
 - [x] "Log out everywhere" writes an Audit entry with the number of sessions ended and the device, with a test that the entry never contains a session token or cookie value (deferred from ticket 04)
-- [ ] **Manual acceptance check (slice 1 done):** against the real Pi-hole at `http://192.168.1.2:8081`, switch Actions on, pause for 5 minutes from the Widget, confirm Pi-hole's own UI shows blocking disabled with about 5 minutes remaining, then resume from the Widget. **Waits for the owner:** it pauses the real Pi-hole.
+- [x] **Manual acceptance check (slice 1 done):** against the real Pi-hole at `http://192.168.1.2:8081`, switch Actions on, pause for 5 minutes from the Widget, confirm Pi-hole's own UI shows blocking disabled with about 5 minutes remaining, then resume from the Widget. **Done and passed by the owner** on 2026-12-06, on the development server against the real Pi-hole.

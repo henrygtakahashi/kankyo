@@ -92,7 +92,7 @@ NODE_USE_SYSTEM_CA=1 KANKYO_CONTAINER_CA=/path/to/caddy-root.crt \
 
 The test's Firefox starts with a fresh profile, so `KANKYO_CONTAINER_CA` names Caddy's root certificate for it to trust (it needs NSS's `certutil`, from `nss-tools` on Fedora). `NODE_USE_SYSTEM_CA=1` lets Node use the system's trusted roots, which already include Caddy's on a machine set up as in "Prerequisites". Against a local container over plain `http://localhost`, leave both out. If the installed root's file is readable only by root (as under `/etc/pki/ca-trust/source/anchors/` on Fedora), copy it once to a readable place with `sudo install -m 0644 <file> ~/caddy-root.crt`; it's a public certificate, not a secret.
 
-The URL must be the container's `KANKYO_ORIGIN`. The password is typed for this one command and never saved. Without `KANKYO_CONTAINER_URL` the test is skipped.
+If the owner isn't named `owner`, add `KANKYO_CONTAINER_USERNAME=<name>`. The URL must be the container's `KANKYO_ORIGIN`. The password is typed for this one command and never saved. Without `KANKYO_CONTAINER_URL` the test is skipped.
 
 ### The base image, and keeping it current
 
@@ -127,7 +127,7 @@ A tag alone can move, but a digest can't: the same `Dockerfile` always builds on
 
 1. **Local DNS record in Pi-hole** for the private name (for example `kankyo.home.arpa`), pointing at the Caddy host.
 2. **Caddy site block** for that name with `tls internal`, reverse-proxying to the Kankyō container by name on the `proxy` network. It accepts requests only from the home LAN subnet and the WireGuard subnet (a `remote_ip` matcher) and refuses everything else.
-3. **Caddy's root CA certificate installed and trusted** on all three devices: PC, Mac and Android.
+3. **Caddy's root CA certificate installed and trusted** on every device that uses Kankyō. Firefox keeps its own certificate store: import the root there too, under Settings → Privacy & Security → Certificates → View Certificates → Authorities, trusted to identify websites. Never accept a per-site exception instead: Caddy's leaf certificates rotate, so the exception breaks and the warning comes back.
 4. The external Docker network `proxy` exists, and Caddy is attached to it.
 5. **No port forwarding** on the router for Caddy or Kankyō.
 6. **The WireGuard configs on the Mac and the phone use Pi-hole as their DNS server**, so the private name resolves through the tunnel.
@@ -142,8 +142,24 @@ Run these after setup and after any change to Caddy, WireGuard or the router.
 - [ ] **Allowed sources work:** the PC on the LAN, and the Mac and the phone through WireGuard, each reach the login page with no certificate warning, and signing in works from each (ticket 04).
 - [ ] **Only Caddy is trusted, and only Caddy reaches Kankyō:** `docker network inspect proxy` shows Caddy at the fixed address set in `KANKYO_TRUSTED_PROXIES`, and that value is that single address (or a range containing only Caddy). Every other container on the network is one you expect, and none of them sends requests to Kankyō: from one of them, `wget -qO- http://kankyo:3000/login` either can't connect (Kankyō is on a network only Caddy shares) or the container is removed from `proxy`.
 - [ ] **Rate limiting sees each device:** a few wrong passwords from the phone, then a correct sign-in from the PC, works. If the PC is refused too, Kankyō sees Caddy's address instead of the devices': check `KANKYO_TRUSTED_PROXIES`.
-- [ ] **Everything else is refused:** a request from a source outside both subnets is refused by Caddy. Test it with a temporary `remote_ip` that excludes one device.
+- [ ] **Everything else is refused:** a request from a source outside the allowlist is refused by Caddy. Test it by name from a machine that isn't allowed, such as the server itself: `curl -v --resolve kankyo.home.arpa:443:<Caddy host> https://kankyo.home.arpa/` must end without an HTTP status (for example curl error 92, connection aborted) while an allowed device still opens Kankyō. Testing by IP address (`https://192.168.1.2/`) proves nothing: TLS fails before the allowlist is reached. Or use a temporary `remote_ip` that excludes one device.
 - [ ] **No route from the internet:** with WireGuard off and off the home network, the name doesn't resolve and the home IP has no open port 443.
+
+### Where things stand (2026-12-06)
+
+The owner uses Kankyō only on the PC for now, so Caddy's `remote_ip` allowlist is the PC alone (`192.168.1.20`), narrower than the LAN and WireGuard subnets described above. Run from the PC, these checks passed:
+- signing in through Caddy, and the container CSP test;
+- Caddy logging the PC's own address;
+- no published port;
+- a request by name from the server refused.
+
+**Adding the Mac and the phone is deferred by the owner's decision.** For each device, when it is added:
+1. Add the WireGuard subnet `10.8.0.0/24` to Caddy's `remote_ip` allowlist.
+2. Trust Caddy's root CA on the device (in Firefox's own store too, if it uses Firefox).
+3. Set the Pi-hole as DNS in its WireGuard tunnel.
+4. Then run the checks above that name the Mac and the phone: the name resolving through the tunnel, signing in, their WireGuard addresses in Caddy's log, and rate limiting per device.
+
+Still to run: `KANKYO_TRUSTED_PROXIES` against `docker network inspect proxy` with no other container reaching Kankyō, and no open port 443 from the internet.
 
 ## Consequences to keep in mind
 

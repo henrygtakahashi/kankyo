@@ -37,7 +37,11 @@ export function Board({
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="text-title font-semibold tracking-[-0.015em]">{copy.board.title}</h1>
         <p className="mono text-muted">
-          {summary} · {copy.board.asOf} <time dateTime={new Date(asOf).toISOString()}>{formatClock(asOf)}</time>
+          {summary} ·{" "}
+          {/* "as of" stays with its time when the line wraps on a phone. */}
+          <span className="whitespace-nowrap">
+            {copy.board.asOf} <time dateTime={new Date(asOf).toISOString()}>{formatClock(asOf)}</time>
+          </span>
         </p>
       </div>
       <div className="grid auto-rows-[minmax(8.5rem,auto)] grid-cols-12 gap-4 narrow:auto-rows-auto narrow:grid-cols-[minmax(0,1fr)]">

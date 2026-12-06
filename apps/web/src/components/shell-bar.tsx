@@ -33,7 +33,7 @@ export function ShellBar({ username, current, onLogout }: { username: string; cu
         className={cn(
           "flex gap-6 self-stretch",
           // Phones: its own row under a hairline; labels never wrap, and a row too long scrolls sideways.
-          "narrow:col-span-2 narrow:row-start-2 narrow:-mx-4 narrow:gap-5 narrow:overflow-x-auto narrow:border-t narrow:border-rule narrow:px-4 narrow:[scrollbar-width:thin]",
+          "narrow:col-span-2 narrow:row-start-2 narrow:-mx-4 narrow:gap-1 narrow:overflow-x-auto narrow:border-t narrow:border-rule narrow:px-2 narrow:[scrollbar-width:thin]",
         )}
         aria-label="Main"
       >
@@ -45,8 +45,9 @@ export function ShellBar({ username, current, onLogout }: { username: string; cu
             className={cn(
               "-mb-px flex flex-none items-center border-b-2 border-transparent text-label font-medium whitespace-nowrap text-muted no-underline hover:text-ink",
               "aria-[current=page]:border-brass aria-[current=page]:text-ink",
-              // Inside a row that can scroll, the focus ring is drawn inside the link so it isn't clipped.
-              "narrow:mb-0 narrow:focus-visible:outline-offset-[-2px]",
+              // Inside a row that can scroll, the focus ring is drawn inside the link so it isn't clipped;
+              // the link's side padding keeps the ring off its label (the row's gap and padding give it back).
+              "narrow:mb-0 narrow:px-2 narrow:focus-visible:outline-offset-[-2px]",
             )}
           >
             {label}

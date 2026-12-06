@@ -38,6 +38,32 @@ function setup(port: Partial<InstancePort> = {}, start = instance(), reviewCerti
   return { port: full, onDeleted, user: userEvent.setup() };
 }
 
+describe("an Instance's page, its live Status", () => {
+  const NOW = (SAVED_AT + 600) * 1000;
+  const spoken = (el: HTMLElement) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    for (const hidden of copy.querySelectorAll("[aria-hidden=true]")) hidden.remove();
+    return copy.textContent.replace(/\s+/g, " ").trim();
+  };
+
+  it("shows the live Status and its data's age beside the name, with the connection test labelled as the last one", () => {
+    const start = instance();
+    render(
+      <InstanceSettings
+        instance={start}
+        live={{ instanceId: "i1", status: "auth_error", statusDetail: null, snapshotTakenAt: SAVED_AT + 360 }}
+        now={NOW}
+        port={{} as InstancePort}
+        onDeleted={vi.fn()}
+      />,
+    );
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("heading", { level: 1, name: "Basement Pi-hole" })).toBeTruthy();
+    expect(spoken(within(header).getByRole("group", { name: "Status" }))).toBe("invalid password, last data 4 minutes ago");
+    expect(within(screen.getByRole("region", { name: "Connection" })).getByText("Last test")).toBeTruthy();
+  });
+});
+
 describe("an Instance's page", () => {
   it("shows only when the password was saved and the last test, never the password", () => {
     setup();

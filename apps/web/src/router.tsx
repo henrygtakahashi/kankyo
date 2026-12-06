@@ -3,7 +3,7 @@ import { api } from "./lib/api";
 import { ActivityPage, loadActivity } from "./features/activity";
 import { LoginPage, SetupPage } from "./features/auth";
 import { BoardPage, loadBoard } from "./features/board";
-import { AddInstancePage, InstancePage, InstancesPage, loadInstance, loadInstances } from "./features/instances";
+import { AddInstancePage, InstancePage, InstancesPage, loadInstance, loadInstances, loadStatuses } from "./features/instances";
 
 /**
  * The server gates every page before sending HTML (apps/server/src/features/web-app/pages.ts). These checks repeat
@@ -63,10 +63,14 @@ const instancesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/instances",
   beforeLoad: signedIn,
-  loader: () => loadInstances(),
+  loader: async () => {
+    const [instances, statuses] = await Promise.all([loadInstances(), loadStatuses()]);
+    return { instances, statuses };
+  },
   component: function Instances() {
     const { username } = instancesRoute.useRouteContext();
-    return <InstancesPage username={username} instances={instancesRoute.useLoaderData()} />;
+    const { instances, statuses } = instancesRoute.useLoaderData();
+    return <InstancesPage username={username} instances={instances} statuses={statuses} />;
   },
 });
 
@@ -93,14 +97,19 @@ const instanceRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { review?: "certificate" } =>
     search.review === "certificate" ? { review: "certificate" } : {},
   beforeLoad: signedIn,
-  loader: ({ params }) => loadInstance(params.id),
+  loader: async ({ params }) => {
+    const [instance, statuses] = await Promise.all([loadInstance(params.id), loadStatuses()]);
+    return { instance, statuses };
+  },
   component: function Instance() {
     const { username } = instanceRoute.useRouteContext();
     const navigate = useNavigate();
+    const { instance, statuses } = instanceRoute.useLoaderData();
     return (
       <InstancePage
         username={username}
-        instance={instanceRoute.useLoaderData()}
+        instance={instance}
+        statuses={statuses}
         onDeleted={() => void navigate({ to: "/instances", replace: true })}
         reviewCertificate={instanceRoute.useSearch().review === "certificate"}
       />

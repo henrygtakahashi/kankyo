@@ -49,6 +49,13 @@ function showWith(state: Partial<Omit<BoardActions, "run">>, ...widgets: BoardWi
 
 const PAUSES = ["5 min", "15 min", "30 min"];
 
+/** What a screen reader gets from the age words: everything but what is hidden from it. */
+function spokenAge(dns: ReturnType<typeof show>): string {
+  const words = dns.getByRole("time").previousElementSibling!.cloneNode(true) as HTMLElement;
+  for (const hidden of words.querySelectorAll("[aria-hidden=true]")) hidden.remove();
+  return words.textContent.replace(/\s+/g, " ").trim();
+}
+
 const MIN = 60;
 /** A Widget whose last Snapshot is `age` seconds old, in the given Status. */
 const failing = (status: BoardWidget["status"], age: number, over: Partial<BoardWidget> = {}) =>
@@ -72,9 +79,9 @@ describe("the Board from the server's response", () => {
     expect(dns.getAllByRole("definition")[0]!.textContent).toBe("paused · 4:48 left");
   });
 
-  it("shows how old the Snapshot is", () => {
+  it("shows how old the Snapshot is, in full words for screen readers", () => {
     const dns = show(widget({ value: "disabled" }));
-    expect(dns.getByText("updated 12 s ago")).toBeTruthy();
+    expect(spokenAge(dns)).toBe("updated 12 seconds ago");
   });
 
   it("offers Pause for 5, 15 and 30 minutes with Actions on, and sends the chosen one", async () => {
@@ -129,13 +136,19 @@ describe("the Board from the server's response", () => {
 
 describe("a Widget whose Instance isn't ok", () => {
   it.each([
-    ["down", "down · last data 4 min ago"],
-    ["auth_error", "invalid password · last data 4 min ago"],
-    ["unknown", "checking… · last data 4 min ago"],
-  ] as const)("keeps its last readings and says %s with the data's age", (status, words) => {
+    ["down", "down, last data 4 minutes ago"],
+    ["auth_error", "invalid password, last data 4 minutes ago"],
+    ["unknown", "checking…, last data 4 minutes ago"],
+  ] as const)("keeps its last readings and says %s with the data's age, in full words for screen readers", (status, words) => {
     const dns = show(failing(status, 4 * MIN));
-    expect(dns.getByText(words)).toBeTruthy();
+    expect(spokenAge(dns)).toBe(words);
     expect(dns.getAllByRole("definition").map((d) => d.textContent).slice(1, 2)).toEqual(["812"]);
+  });
+
+  it("keeps the exact time of the last data on the age words, for when the clock is hidden on narrow screens", () => {
+    const dns = show(failing("auth_error", 4 * MIN));
+    const clock = dns.getByRole("time");
+    expect(clock.previousElementSibling?.getAttribute("title")).toBe(clock.textContent);
   });
 
   it("says a changed certificate in words, which link to review it on the Instance's page, never trusting it from here", () => {
@@ -143,7 +156,7 @@ describe("a Widget whose Instance isn't ok", () => {
     const review = dns.getByRole("link", { name: "Review certificate for Basement Pi-hole" });
     // The words in the age line are the link: no extra line.
     expect(review.textContent).toBe("certificate changed");
-    expect(review.parentElement?.textContent).toBe("down · certificate changed · last data 4 min ago");
+    expect(spokenAge(dns)).toBe("down, certificate changed, last data 4 minutes ago");
     expect(review.getAttribute("href")).toBe("/instances/i1?review=certificate");
     expect(dns.queryByRole("button", { name: /trust/i })).toBeNull();
   });

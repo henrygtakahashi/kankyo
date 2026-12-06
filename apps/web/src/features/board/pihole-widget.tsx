@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { StatusGlyph, type GlyphShape } from "../../components/status-glyph";
-import { formatAge, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
+import { formatAge, formatAgeSpoken, formatClock, formatCount, formatPercent, formatRemaining } from "./format";
 import type { Blocking, PiholeWidgetView, Placeholder, Status } from "./view";
 
 const STATUS_TEXT: Record<Status, string> = {
@@ -80,8 +80,43 @@ function PercentScale({ value }: { value: number }) {
 }
 
 /**
+ * Below these widths of the age line (rem, so they follow the text size), a failure state's words
+ * don't fit beside the clock even at their longest ("59 min ago"): they drop "last data" (and the
+ * certificate case its "down", which the Status mark already says) and the clock steps aside. Both
+ * stay for screen readers. Literal class names, so Tailwind sees them.
+ */
+const NARROW: Record<Exclude<Status, "ok">, string> = {
+  down: "@max-[19rem]/age:sr-only",
+  auth_error: "@max-[25rem]/age:sr-only",
+  unknown: "@max-[21.5rem]/age:sr-only",
+};
+const NARROW_CERTIFICATE = "@max-[30rem]/age:sr-only";
+
+/** " · " drawn, ", " spoken. */
+function Separator() {
+  return (
+    <>
+      <span aria-hidden="true"> · </span>
+      <span className="sr-only">, </span>
+    </>
+  );
+}
+
+/** "4 min ago" drawn, "4 minutes ago" spoken. */
+function Age({ seconds }: { seconds: number }) {
+  return (
+    <>
+      <span aria-hidden="true">{formatAge(seconds)}</span>
+      <span className="sr-only">{formatAgeSpoken(seconds)}</span>
+    </>
+  );
+}
+
+/**
  * The age line: a ruler spanning one poll interval, filled by how old the Snapshot is. Fresh data
- * sweeps it every interval; data older than the interval overruns it and says so in words.
+ * sweeps it every interval; data older than the interval overruns it and says so in words. A
+ * failure (down, invalid password) hatches it in the danger tone; checking… is a quiet dashed
+ * line, since it isn't a failure. The words never wrap: where the Widget is narrow they shorten.
  */
 export function AgeLine({
   view,
@@ -98,37 +133,61 @@ export function AgeLine({
     );
   }
   const ageSeconds = (now - view.takenAt) / 1000;
-  const stale = view.status !== "ok";
-  const fill = stale ? 1 : Math.min(1, ageSeconds / view.pollSeconds);
-  const label: React.ReactNode =
-    view.status === "down"
-      ? view.statusDetail === "certificate_changed"
-        ? <>down · <CertificateChanged view={view} /> · last data {formatAge(ageSeconds)}</>
-        : `down · last data ${formatAge(ageSeconds)}`
-      : view.status === "auth_error"
-        ? `invalid password · last data ${formatAge(ageSeconds)}`
-        : view.status === "unknown"
-          ? `checking… · last data ${formatAge(ageSeconds)}`
-          : `updated ${formatAge(ageSeconds)}`;
+  const tone = view.status === "ok" ? "fresh" : view.status === "unknown" ? "checking" : "failure";
+  const fill = tone === "fresh" ? Math.min(1, ageSeconds / view.pollSeconds) : tone === "failure" ? 1 : 0;
+  const certificate = view.status === "down" && view.statusDetail === "certificate_changed";
+  const narrow = view.status === "ok" ? undefined : certificate ? NARROW_CERTIFICATE : NARROW[view.status];
+  const lastData = <span className={narrow}>last data </span>;
+  const words: React.ReactNode =
+    view.status === "ok" ? (
+      <>
+        updated <Age seconds={ageSeconds} />
+      </>
+    ) : certificate ? (
+      <>
+        <span className={narrow}>
+          down
+          <Separator />
+        </span>
+        <CertificateChanged view={view} />
+        <Separator />
+        {lastData}
+        <Age seconds={ageSeconds} />
+      </>
+    ) : (
+      <>
+        {STATUS_TEXT[view.status]}
+        <Separator />
+        {lastData}
+        <Age seconds={ageSeconds} />
+      </>
+    );
+  const clock = formatClock(view.takenAt);
   return (
-    <div className="group/age grid gap-2" data-stale={stale}>
+    <div className="group/age @container/age grid gap-2" data-stale={tone !== "fresh"} data-tone={tone}>
       <span
-        className="scale-ticks relative block h-1.5 border-b border-faint [--tick-color:var(--color-rule)]"
+        className={cn(
+          "relative block h-1.5 border-b",
+          tone === "checking" ? "border-dashed border-muted" : "scale-ticks border-faint [--tick-color:var(--color-rule)]",
+        )}
         aria-hidden="true"
         style={{ ["--ticks" as string]: view.pollSeconds }}
       >
         <span
           className={cn(
             "absolute inset-x-0 -bottom-px h-0.5 origin-left bg-ink [transition:transform_1s_linear] motion-reduce:transition-none",
-            "group-data-[stale=true]/age:stale-hatch group-data-[stale=true]/age:h-1.5 group-data-[stale=true]/age:transition-none",
+            "group-data-[tone=failure]/age:stale-hatch group-data-[tone=failure]/age:h-1.5 group-data-[tone=failure]/age:transition-none",
+            "group-data-[tone=checking]/age:hidden",
           )}
           style={{ transform: `scaleX(${fill})` }}
         />
       </span>
       <p className="flex justify-between gap-3 text-muted">
-        <span className="mono min-w-0 group-data-[stale=true]/age:text-danger">{label}</span>
-        <time className="mono flex-none" dateTime={new Date(view.takenAt).toISOString()}>
-          {formatClock(view.takenAt)}
+        <span className="mono min-w-0 whitespace-nowrap group-data-[tone=failure]/age:text-danger" title={clock}>
+          {words}
+        </span>
+        <time className={cn("mono flex-none", narrow)} dateTime={new Date(view.takenAt).toISOString()}>
+          {clock}
         </time>
       </p>
     </div>

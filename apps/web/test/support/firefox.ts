@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,9 +32,17 @@ const RECORDER = `() => {
     seen.push(e.effectiveDirective + " blocked " + (e.blockedURI || "inline") + (e.sample ? ": " + e.sample : "")), true);
 }`;
 
-export async function launchFirefox(width = 1200, height = 900): Promise<Firefox> {
+/**
+ * `trustCa` is a PEM root certificate the fresh profile trusts, such as Caddy's internal CA
+ * when the container test runs against the deployed name. It needs NSS's certutil.
+ */
+export async function launchFirefox(width = 1200, height = 900, { trustCa }: { trustCa?: string } = {}): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "kankyo-ff-"));
   writeFileSync(join(profile, "user.js"), 'user_pref("ui.prefersReducedMotion", 1);\n');
+  if (trustCa) {
+    execFileSync("certutil", ["-N", "-d", `sql:${profile}`, "--empty-password"]);
+    execFileSync("certutil", ["-A", "-d", `sql:${profile}`, "-n", "trusted test root", "-t", "C,,", "-i", trustCa]);
+  }
   const port = 9600 + Math.floor(Math.random() * 300);
   const ff = spawn("firefox", ["--headless", "--no-remote", "--profile", profile, `--remote-debugging-port=${port}`], {
     stdio: "ignore",

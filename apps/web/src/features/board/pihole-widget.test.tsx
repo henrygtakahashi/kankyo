@@ -89,6 +89,46 @@ describe("keyboard focus around an Action", () => {
     expect(busy.onPause).not.toHaveBeenCalled();
   });
 
+  it("keeps focus on the pressed button when the Action fails and the Instance is being checked again", async () => {
+    const enabled = { state: "enabled" } as const;
+    const checking = (busy?: 5) => ({ ...props(enabled, busy), view: { ...view(enabled), status: "unknown" as const }, failure: "Pause failed: instance unreachable." });
+    const { rerender } = render(<PiholeWidget {...props(enabled)} />);
+    const five = screen.getByRole("button", { name: "5 min" });
+    five.focus();
+    rerender(<PiholeWidget {...props(enabled, 5)} />);
+    // The Board comes back checking… while the Action is still marked out, then the mark clears.
+    rerender(<PiholeWidget {...checking(5)} />);
+    const settled = checking();
+    rerender(<PiholeWidget {...settled} />);
+
+    expect(document.activeElement).toBe(five);
+    expect(five.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "5 min", description: "Actions wait for the check to finish." })).toBe(five);
+    await userEvent.keyboard("{Enter}");
+    expect(settled.onPause).not.toHaveBeenCalled();
+  });
+
+  it("once focus leaves the Action row, its blocked buttons are out of the Tab order again", async () => {
+    const enabled = { state: "enabled" } as const;
+    const { rerender } = render(
+      <>
+        <PiholeWidget {...props(enabled)} />
+        <button type="button">after</button>
+      </>,
+    );
+    const five = screen.getByRole("button", { name: "5 min" });
+    five.focus();
+    rerender(
+      <>
+        <PiholeWidget {...props(enabled)} view={{ ...view(enabled), status: "unknown" }} />
+        <button type="button">after</button>
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "after" }));
+
+    expect(five).toHaveProperty("disabled", true);
+  });
+
   it("moves focus to the first Pause button when Resume goes away after resuming", () => {
     const { rerender } = render(<PiholeWidget {...props({ state: "paused", remainingSeconds: 412 })} />);
     screen.getByRole("button", { name: "Resume" }).focus();

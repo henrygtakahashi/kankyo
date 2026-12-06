@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ const STATUS_SHAPE: Record<Status, GlyphShape> = { ok: "dot", down: "crossed-squ
 const ACTION_BLOCKED_REASON: Record<Exclude<Status, "ok">, string> = {
   down: "Actions are unavailable while the Instance is down.",
   auth_error: "Actions are unavailable until the password is replaced.",
-  unknown: "Actions wait for the first check to finish.",
+  unknown: "Actions wait for the check to finish.",
 };
 
 /** Shape carries the status as much as colour does: dot, crossed square, triangle, dashed ring. */
@@ -242,8 +242,11 @@ export function PiholeWidget({
   // Ids from React, not the title: two Widgets may share a title ("DNS" for every Pi-hole).
   const reasonId = useId();
   const paused = snap?.blocking.state === "paused" || snap?.blocking.state === "disabled";
-  // While an Action is out, its button keeps keyboard focus: it stays focusable, only unpressable.
-  const waiting = busy !== undefined && !blockedReason;
+  // Buttons that can't be pressed stay focusable while an Action is out or focus is in the row,
+  // so the pressed one keeps keyboard focus even when the Instance comes back checking…; once
+  // focus leaves the row, blocked buttons drop out of the Tab order again.
+  const [rowFocused, setRowFocused] = useState(false);
+  const holdFocus = busy !== undefined || rowFocused;
   const firstPause = useRef<HTMLButtonElement>(null);
   const resumeFocused = useRef(false);
   // Resume leaves when blocking resumes; if it held focus, focus goes to the first Pause button
@@ -298,7 +301,13 @@ export function PiholeWidget({
       <AgeLine view={view} now={now} />
 
       {view.actionsEnabled && onPause && onResume ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 narrow:not-has-[>p]:flex-nowrap narrow:not-has-[>p]:gap-2">
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3 narrow:not-has-[>p]:flex-nowrap narrow:not-has-[>p]:gap-2"
+          onFocus={() => setRowFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setRowFocused(false);
+          }}
+        >
           <div className="flex items-center gap-1" role="group" aria-label="Pause blocking for">
             <span className="mr-1 text-label font-[550] narrow:hidden" aria-hidden="true">
               Pause
@@ -310,7 +319,7 @@ export function PiholeWidget({
                 type="button"
                 variant="action"
                 disabled={!!blockedReason || busy !== undefined}
-                focusableWhenDisabled={waiting}
+                focusableWhenDisabled={holdFocus}
                 aria-busy={busy === m || undefined}
                 aria-describedby={blockedReason ? reasonId : undefined}
                 onClick={() => onPause(m)}
@@ -335,7 +344,7 @@ export function PiholeWidget({
               type="button"
               variant="resume"
               disabled={!!blockedReason || busy !== undefined}
-              focusableWhenDisabled={waiting}
+              focusableWhenDisabled={holdFocus}
               aria-busy={busy === "resume" || undefined}
               aria-describedby={blockedReason ? reasonId : undefined}
               onClick={onResume}

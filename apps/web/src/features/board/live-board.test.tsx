@@ -121,6 +121,14 @@ describe("the Board from the server's response", () => {
     expect(dns.getByRole("button", { name: "5 min" })).toHaveProperty("disabled", false);
   });
 
+  it("after an Action fails as unreachable, shows checking… beside the failure, not the ok from before", () => {
+    const dns = showWith({ failures: { i1: "Pause failed: instance unreachable." } }, failing("unknown", 20));
+    expect(dns.getByRole("status").textContent).toBe("Pause failed: instance unreachable.");
+    expect(spokenAge(dns)).toBe("checking…, last data 20 seconds ago");
+    for (const name of PAUSES)
+      expect(dns.getByRole("button", { name, description: "Actions wait for the check to finish." })).toHaveProperty("disabled", true);
+  });
+
   it("says when there is no data yet, before the first poll", () => {
     const dns = show(
       widget({ value: "enabled" }, {
@@ -164,7 +172,7 @@ describe("a Widget whose Instance isn't ok", () => {
   it.each([
     ["down", "Actions are unavailable while the Instance is down."],
     ["auth_error", "Actions are unavailable until the password is replaced."],
-    ["unknown", "Actions wait for the first check to finish."],
+    ["unknown", "Actions wait for the check to finish."],
   ] as const)("disables every Action button while %s, and says why", (status, reason) => {
     const dns = show(failing(status, 4 * MIN, { snapshotTakenAt: NOW / 1000 - 240 }));
     for (const name of PAUSES) {

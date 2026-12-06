@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -33,6 +34,21 @@ const RECORDER = `() => {
 }`;
 
 /**
+ * A port nothing listens on, from the system: a random pick could land on another test's Firefox
+ * (test files run in parallel), whose session is already taken.
+ */
+function freePort(): Promise<number> {
+  return new Promise((ok, fail) => {
+    const server = createServer();
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => ok(port));
+    });
+  });
+}
+
+/**
  * `trustCa` is a PEM root certificate the fresh profile trusts, such as Caddy's internal CA
  * when the container test runs against the deployed name. It needs NSS's certutil.
  * The browser asks for reduced motion unless `reducedMotion` is false, so layouts are measured
@@ -49,7 +65,7 @@ export async function launchFirefox(
     execFileSync("certutil", ["-N", "-d", `sql:${profile}`, "--empty-password"]);
     execFileSync("certutil", ["-A", "-d", `sql:${profile}`, "-n", "trusted test root", "-t", "C,,", "-i", trustCa]);
   }
-  const port = 9600 + Math.floor(Math.random() * 300);
+  const port = await freePort();
   const ff = spawn("firefox", ["--headless", "--no-remote", "--profile", profile, `--remote-debugging-port=${port}`], {
     stdio: "ignore",
   });

@@ -27,3 +27,9 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 10 | Pause/Resume with Audit entries (`10-pause-resume-with-audit-entries.md`) | done, merged |
 | 11 | Container image and deployment (`11-container-image-and-deployment.md`) | done, merged (through Caddy: the PC passed; the Mac and the phone are deferred by the owner) |
 | 12 | UI critique and polish (`12-ui-critique-and-polish.md`) | done, merged |
+
+After slice 1, outside slice 2 (added by the owner, 2026-12-07):
+
+| # | Ticket | Status |
+|---|---|---|
+| P01 | Prepare for publication (`../publication/issues/01-prepare-for-publication.md`) | in progress, NEXT |

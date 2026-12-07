@@ -8,6 +8,8 @@ Renumbered 2026-12-05, old -> new: 05 -> 06, 06 -> 07, 07 -> 08, 08 -> 09, 09 ->
 
 Renumbered 2026-12-04, old -> new: 08 -> 02, 09 -> 03, 02 -> 04, 03 -> 05, 04 -> 06, 05 -> 07, 06 -> 08, 07 -> 09. 00 and 01 kept their numbers. Commit messages from before that date use the old numbers.
 
+**Slice 1 is complete (2026-12-07):** every ticket below is done and merged into `main`.
+
 Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only when every ticket above it is done and merged into `main`. Changing the order, skipping, splitting or merging tickets needs the owner's explicit approval.
 
 | # | Ticket | Status |
@@ -16,7 +18,7 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 01 | First run and login (`01-scaffold-first-run-and-login.md`) | done, merged |
 | 02 | Theme switch (`02-theme-switch.md`) | done, merged |
 | 03 | Migrate styling to Tailwind v4 and shadcn/ui (`03-migrate-styling-to-tailwind-and-shadcn.md`) | done, merged |
-| 04 | Session hardening (`04-session-hardening.md`) | done, merged (pending: the checks through Caddy, listed in ticket 11's "Checks through Caddy") |
+| 04 | Session hardening (`04-session-hardening.md`) | done, merged (its checks through Caddy are recorded in ticket 11: passed from the PC; the Mac and the phone are deferred by the owner's decision) |
 | 05 | Replace Radix with Base UI under the CSP (`05-replace-radix-with-base-ui.md`) | done, merged |
 | 06 | Refactor to kebab-case names and feature-based layout (`06-refactor-to-kebab-case-names-and-feature-based-layout.md`) | done, merged |
 | 07 | Add a Pi-hole Instance with the connection test (`07-add-a-pi-hole-instance-with-connection-test.md`) | done, merged |

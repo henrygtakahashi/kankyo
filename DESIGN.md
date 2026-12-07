@@ -163,6 +163,8 @@ One radius, 3px, on Widgets, buttons, inputs and status marks. Status marks are 
 
 Blocking states: enabled (filled square), disabled (hollow square), paused (two filled bars, with the time left), unknown (dashed ring).
 
+checking… has no motion: its badge glyph is a still dashed ring (no spinner) and its age line is a still dashed rule. The words carry the state.
+
 ## Components
 
 - **Widget:** title and Instance name on the left, the Status mark on the right; then the lead reading, the other readings in a two-column grid, the age line, and Actions under a hairline.

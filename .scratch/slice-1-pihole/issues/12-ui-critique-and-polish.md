@@ -56,5 +56,7 @@
 
 **Contrast.** New text uses existing tokens, all AA: muted on the ground and the card 5.85 and 6.39 (light), 7.52 and 7.04 (dark); the ink link 14 or more. The checking… line is 3:1 or more against the card in both themes (layout test).
 
-**Not done here.** The checking… badge has no spinner: its glyph is a static dashed ring. The owner's note mentions "the spinner in the badge"; adding one would be new motion, so it is left for the owner to decide.
+**Not done here.** The checking… badge has no spinner: its glyph is a static dashed ring. The owner's note mentions "the spinner in the badge"; adding one would be new motion, so it was left for the owner to decide.
+
+**Owner's decisions after the report (2026-12-07):** the visual choices are accepted (live Status under the name on the Instance page and in the right column of the list; "Actions are off. Allow Actions"; "Actions wait for the check to finish."; the phone nav underline as it is). No spinner: the checking… badge keeps its still dashed ring; the earlier note about a spinner was mistaken, and DESIGN.md now says checking… has no motion. The minor items not applied and the unexplained test failure are carried to `.scratch/slice-2/notes.md`.
 

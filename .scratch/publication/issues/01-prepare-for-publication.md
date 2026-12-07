@@ -36,4 +36,4 @@
   - commit messages hold no addresses, domains or usernames;
   - every commit is authored with a GitHub noreply address.
 - **Third-party content:** `.agents/skills/` (192 files) and `.claude/` (93 files, Impeccable's agents and skills), plus `skills-lock.json`, are installed tool skills by other authors, tracked in git.
-- **Ticket records cite commit hashes:** for example "merged as 3bf5871". Any rewrite changes every hash, so those citations stop resolving.
+- **Commit hashes cited in the repository:** none in the ticket records, docs or commit messages. The only one was the example in an earlier version of this note, updated from the commit map after the rewrite (`bc1921a`, the merge of `fix/container-csp-ca`).

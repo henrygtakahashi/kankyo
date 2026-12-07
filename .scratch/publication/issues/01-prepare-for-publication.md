@@ -4,15 +4,15 @@
 
 **Blocked by:** slice 1 (done)
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-07)
 
-- [ ] Scan the whole git history (every commit, including `.scratch/`, `docs/`, fixtures and commit messages) for personal or homelab data: the owner's LAN and VPN addresses, the owner's public domain and any `wg.` subdomain, the homelab deployment's specifics, the owner's usernames, certificate fingerprints, Pi-hole domains, and anything that looks like a secret. Report what is found and where. History is not rewritten at this step.
-- [ ] Propose two options with their trade-offs: rewrite history (git filter-repo) or publish a fresh single-commit history; wait for the owner's choice.
-- [ ] After the owner's choice: replace the owner's homelab values in `docs/deployment.md` and other docs with generic placeholders.
-- [ ] A README: what it is, screenshots from the design preview, an architecture diagram, the security and privacy principles, the stack, how to run, slice 1's scope and what's next.
-- [ ] A LICENSE, chosen by the owner (asked first).
-- [ ] Clean screenshots from the design preview only (synthetic data): the Board in light and dark, a phone view, and the paused state.
-- [ ] No remote is added and nothing is pushed: the owner creates the remote after reviewing.
+- [x] Scan the whole git history (every commit, including `.scratch/`, `docs/`, fixtures and commit messages) for personal or homelab data: the owner's LAN and VPN addresses, the owner's public domain and any `wg.` subdomain, the homelab deployment's specifics, the owner's usernames, certificate fingerprints, Pi-hole domains, and anything that looks like a secret. Report what is found and where. History is not rewritten at this step.
+- [x] Propose two options with their trade-offs: rewrite history (git filter-repo) or publish a fresh single-commit history; wait for the owner's choice.
+- [x] After the owner's choice: replace the owner's homelab values in `docs/deployment.md` and other docs with generic placeholders.
+- [x] A README: what it is, screenshots from the design preview, an architecture diagram, the security and privacy principles, the stack, how to run, slice 1's scope and what's next.
+- [x] A LICENSE, chosen by the owner (asked first).
+- [x] Clean screenshots from the design preview only (synthetic data): the Board in light and dark, a phone view, and the paused state.
+- [x] No remote is added and nothing is pushed: the owner creates the remote after reviewing.
 
 ## Comments
 
@@ -37,3 +37,23 @@
   - every commit is authored with a GitHub noreply address.
 - **Third-party content:** `.agents/skills/` (192 files) and `.claude/` (93 files, Impeccable's agents and skills), plus `skills-lock.json`, are installed tool skills by other authors, tracked in git.
 - **Commit hashes cited in the repository:** none in the ticket records, docs or commit messages. The only one was the example in an earlier version of this note, updated from the commit map after the rewrite (`bc1921a`, the merge of `fix/container-csp-ca`).
+
+**Owner's decisions (2026-12-07):** rewrite the history with git filter-repo in a fresh clone outside the private repository, which stays untouched; this clone becomes the working repository. Remove `.agents/` and `.claude/` (except the root `CLAUDE.md`) from every commit and gitignore them; keep `skills-lock.json`, since it holds only skill names, sources, commits, repo-relative paths and hashes. License: MIT, "Copyright (c) 2026 Henry Takahashi".
+
+**Rewrite.** One filter-repo pass replaced the owner's homelab values in every blob and commit message with generic placeholders consistent with the docs:
+- the server's address became `192.168.1.2` and the PC's `192.168.1.20`;
+- the VPN subnet became `10.8.0.0/24`;
+- the proxy network became `172.20.0.x`, with Caddy at `172.20.0.2`, the docs' example address;
+- the owner's domain became `example.com`;
+- the sample user became `owner`;
+- the sample services became `home.arpa` names;
+- the sample timezone became `UTC`.
+
+It removed `.agents/` and `.claude/` from every commit. The merged ticket branches were deleted from the clone, leaving only `main`, with no remote. A rescan of every blob, commit message and identity found nothing personal: no old addresses, domain, usernames, location, fingerprints, keys or tokens. The only commit hash cited anywhere was updated from the commit map. Full tests, lint, typecheck and build passed in the clone.
+
+**Publication files.**
+- `docs/deployment.md`: "Where things stand" is now a neutral one-device example, and a new section explains how to update a server whose clone came from a different history: re-clone from a new bundle. The data and keys folders are unaffected.
+- Screenshots from the design preview only, with synthetic data and the preview's control strip hidden, in `docs/screenshots/`: the Board in light and dark at 1440 px, the phone view at 390 px, and the paused Pi-hole Widget.
+- `README.md`: what it is, the screenshots (captioned that only the Pi-hole Widget ships in slice 1), the security and privacy principles with their ADRs, an architecture diagram (Mermaid), the stack, how to run, slice 1's scope, what's next, and credits for the agent skill sets.
+- `LICENSE`: MIT.
+

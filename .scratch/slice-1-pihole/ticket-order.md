@@ -32,4 +32,4 @@ After slice 1, outside slice 2 (added by the owner, 2026-12-07):
 
 | # | Ticket | Status |
 |---|---|---|
-| P01 | Prepare for publication (`../publication/issues/01-prepare-for-publication.md`) | in progress, NEXT |
+| P01 | Prepare for publication (`../publication/issues/01-prepare-for-publication.md`) | done, merged |

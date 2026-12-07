@@ -76,6 +76,29 @@ The image also sets `PORT=3000`, `KANKYO_DATA_DIR=/data`, `KANKYO_KEYS_DIR=/keys
 
 To update Kankyō itself: `git pull`, then `docker compose up -d --build`. Migrations run on start.
 
+### Updating a server whose clone came from a different history
+
+If the server's clone was made from a history that has since been rewritten (for example, a private history before this repository was published), `git pull` can't bring it up to date: the two histories share no commits. Don't merge them. Re-clone instead:
+
+1. On a development machine, bundle the current repository and copy it to the server:
+   ```sh
+   git bundle create kankyo.bundle --all
+   scp kankyo.bundle <user>@<server>:~
+   ```
+   (Cloning from the published repository works just as well.)
+2. On the server, set the old clone aside and clone afresh in its place:
+   ```sh
+   mv kankyo kankyo-old
+   git clone ~/kankyo.bundle kankyo
+   ```
+3. Carry over what lives only on the server: the `.env` next to `compose.yaml`, if there is one, and any setting changed in `compose.yaml` (`KANKYO_ORIGIN`, `KANKYO_TRUSTED_PROXIES`). Compare with `diff kankyo-old/compose.yaml kankyo/compose.yaml`.
+4. Build and start: `cd kankyo && docker compose up -d --build`. The Compose project is named `kankyo` whatever the folder is called, so the same container is replaced.
+5. Once Kankyō opens and signs in, delete `kankyo-old`.
+
+The database and the master key are unaffected: they live in the data and keys folders (`/srv/kankyo/data` and `/srv/kankyo/keys` by default), outside the clone. If `KANKYO_DATA_PATH` or `KANKYO_KEYS_PATH` points inside the old clone, move those folders out and update `.env` before deleting it.
+
+Later updates work as usual: `git pull` from the same source (a bundle copied to the same path, or the published repository), then `docker compose up -d --build`.
+
 ### CSP check against the container
 
 An opt-in test loads the container's pages in Firefox under the policy the container really sends:
@@ -145,21 +168,15 @@ Run these after setup and after any change to Caddy, WireGuard or the router.
 - [ ] **Everything else is refused:** a request from a source outside the allowlist is refused by Caddy. Test it by name from a machine that isn't allowed, such as the server itself: `curl -v --resolve kankyo.home.arpa:443:<Caddy host> https://kankyo.home.arpa/` must end without an HTTP status (for example curl error 92, connection aborted) while an allowed device still opens Kankyō. Testing by IP address (`https://192.168.1.2/`) proves nothing: TLS fails before the allowlist is reached. Or use a temporary `remote_ip` that excludes one device.
 - [ ] **No route from the internet:** with WireGuard off and off the home network, the name doesn't resolve and the home IP has no open port 443.
 
-### Where things stand (2026-12-06)
+### Example: starting with one device
 
-The owner uses Kankyō only on the PC for now, so Caddy's `remote_ip` allowlist is the PC alone (`192.168.1.20`), narrower than the LAN and WireGuard subnets described above. Run from the PC, these checks passed:
-- signing in through Caddy, and the container CSP test;
-- Caddy logging the PC's own address;
-- no published port;
-- a request by name from the server refused;
-- `KANKYO_TRUSTED_PROXIES` is `172.20.0.2`, Caddy's fixed address, and the `proxy` network holds only `caddy` (`172.20.0.2`) and `kankyo` (`172.20.0.3`);
-- no open port 443 from the internet: the router forwards neither 443 nor 8443, and from the phone on mobile data with the tunnel off, the home public IP's name doesn't open.
+A narrower allowlist is fine while only one device uses Kankyō. Caddy's `remote_ip` can then be that device's address alone (for example `192.168.1.20`), and the proxy network can hold only `caddy` (`172.20.0.2`, the value of `KANKYO_TRUSTED_PROXIES`) and `kankyo`. From that device, run the checks above that don't need the others: signing in through Caddy and the container CSP test, Caddy logging the device's own address, no published port, a request by name from a machine outside the allowlist refused, and no open port 443 from the internet.
 
-**Adding the Mac and the phone is deferred by the owner's decision.** For each device, when it is added:
-1. Add the WireGuard subnet `10.8.0.0/24` to Caddy's `remote_ip` allowlist.
+To add a device that connects through WireGuard later:
+1. Add the WireGuard subnet (for example `10.8.0.0/24`) to Caddy's `remote_ip` allowlist.
 2. Trust Caddy's root CA on the device (in Firefox's own store too, if it uses Firefox).
-3. Set the Pi-hole as DNS in its WireGuard tunnel.
-4. Then run the checks above that name the Mac and the phone: the name resolving through the tunnel, signing in, their WireGuard addresses in Caddy's log, and rate limiting per device.
+3. Set Pi-hole as the DNS server in its WireGuard tunnel.
+4. Run the checks above that name that device: the name resolving through the tunnel, signing in, its WireGuard address in Caddy's log, and rate limiting per device.
 
 ## Consequences to keep in mind
 

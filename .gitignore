@@ -1,3 +1,7 @@
+# Installed agent tool skills (other authors' work; skills-lock.json records them)
+/.agents/
+/.claude/
+
 # Machine-local settings
 .claude/settings.local.json
 .impeccable/config.local.json

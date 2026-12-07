@@ -13,3 +13,27 @@
 - [ ] A LICENSE, chosen by the owner (asked first).
 - [ ] Clean screenshots from the design preview only (synthetic data): the Board in light and dark, a phone view, and the paused state.
 - [ ] No remote is added and nothing is pushed: the owner creates the remote after reviewing.
+
+## Comments
+
+**History scan (2026-12-07).** Every blob reachable from every ref (110 commits), every commit message, and every author and committer identity. The values themselves are deliberately not repeated here.
+
+- **Personal homelab data:**
+  - the server's LAN address: `.scratch/slice-1-pihole/spec.md`, issues 06/08/09/10/11 (06, 08 and 09 under older names, now only in history), `docs/deployment.md`, `docs/references/kankyo-schema.sql`, and the usage comments in `contract.test.ts` and `record-fixtures.ts`;
+  - the PC's LAN address, the VPN subnet and the proxy network's addresses: issue 11 and `docs/deployment.md`;
+  - the owner's public domain and its `wg.` subdomain: issue 11 only;
+  - the owner's first name as the sample username: `docs/references/kankyo-schema.sql`;
+  - the sample rows in that file also list the homelab's other services and ports.
+- **Generic, not personal:**
+  - `kankyo.home.arpa` (RFC 8375 special-use name) as the example origin in `compose.yaml`, `main.ts`, `shared/kankyo.ts`, ADR-0013 and `container-csp.test.ts`;
+  - `pihole.home.arpa` and `192.168.1.2` as form placeholders;
+  - test-only addresses in the rate-limit and fixture-hygiene tests;
+  - Docker's default `172.20.0.2` in `compose.yaml`.
+- **Clean:**
+  - no private keys, certificates, certificate fingerprints, SIDs, tokens or real passwords; the password-like strings are test constants;
+  - no Pi-hole query domains: the recorded fixtures hold only aggregate counts, with the SID and CSRF already replaced;
+  - no binary files;
+  - commit messages hold no addresses, domains or usernames;
+  - every commit is authored with a GitHub noreply address.
+- **Third-party content:** `.agents/skills/` (192 files) and `.claude/` (93 files, Impeccable's agents and skills), plus `skills-lock.json`, are installed tool skills by other authors, tracked in git.
+- **Ticket records cite commit hashes:** for example "merged as 3bf5871". Any rewrite changes every hash, so those citations stop resolving.

@@ -36,5 +36,5 @@ Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ticket
 - Stay inside the ticket's scope and never contradict an ADR: if a decision needs to change, tell me and wait.
 - Run the server build (tsc -b) before lint; linting the web app needs the server's built types.
 - Before finishing: run the full tests, lint, typecheck and the production build; the CSP test must pass; mark the ticket done in `ticket-order.md`; merge into main locally.
-- The repository is local only: never add a remote and never push.
+- The repository is hosted at github.com/henrygtakahashi/kankyo (remote `origin`). Push `main` only when I ask.
 - Final report: which criteria are done, what I must check by hand, and anything pending. Then stop and wait.

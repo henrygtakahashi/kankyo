@@ -22,6 +22,11 @@ const pollsStarted = () => pihole.requests.filter((r) => r.method === "GET" && r
 /** Waits (in real time) until the fake Pi-hole has received the opening request of poll number `n`. */
 const pollHasStarted = (n: number) => vi.waitFor(() => expect(pollsStarted()).toBe(n));
 
+async function snapshotTakenAt(): Promise<number | null> {
+  const { statuses } = await (await kankyo.client.api.statuses.$get()).json();
+  return statuses[0]!.snapshotTakenAt;
+}
+
 async function addPihole(): Promise<void> {
   const res = await kankyo.client.api.instances.$post({ json: { app: "pihole", url: pihole.url, password: pihole.password, name: "Basement Pi-hole" } });
   if (res.status !== 201) throw new Error(`expected the Instance to save, got ${res.status}`);
@@ -36,10 +41,14 @@ describe("poll cadence: every 15 s from the start of one read to the start of th
     // The second poll starts on time, and its read takes 4 s on the clock.
     const release = pihole.hold();
     kankyo.clock.advance(POLL_MS);
+    const secondStarted = kankyo.clock.now();
     await pollHasStarted(2);
     kankyo.clock.advance(4_000);
     release();
     await kankyo.idle();
+
+    // The Snapshot is timed from the start of its read, so the next one, 15 s later, is never early.
+    expect(await snapshotTakenAt()).toBe(secondStarted);
 
     // The third is due 15 s after the second started, 11 s after its read ended.
     await kankyo.tick(11_000 - 1);

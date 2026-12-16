@@ -21,7 +21,7 @@ export function nextRefreshIn(response: BoardResponse, serverNow: number): numbe
   let wait = REFRESH_MS;
   for (const widget of response.widgets) {
     if (widget.status !== "ok" || widget.snapshotTakenAt === null) continue;
-    const until = (widget.snapshotTakenAt + widget.pollSeconds) * 1000 + DUE_MARGIN_MS - serverNow;
+    const until = widget.snapshotTakenAt + widget.pollSeconds * 1000 + DUE_MARGIN_MS - serverNow;
     if (until > 0) wait = Math.min(wait, until);
     else if (-until < CATCH_UP_WINDOW_MS) wait = Math.min(wait, CATCH_UP_MS);
   }

@@ -42,7 +42,6 @@ async function widget(client = kankyo.client): Promise<BoardWidget> {
   return body.widgets[0]!;
 }
 
-const nowSeconds = () => Math.floor(kankyo.clock.now() / 1000);
 const valuesOf = (w: BoardWidget) => w.dataPoints.map((d) => ("placeholder" in d ? d : d.value));
 
 describe("an Instance that stops answering", () => {
@@ -52,7 +51,7 @@ describe("an Instance that stops answering", () => {
     await addPihole();
     const good = await widget();
     const takenAt = good.snapshotTakenAt;
-    expect(takenAt).toBe(nowSeconds());
+    expect(takenAt).toBe(kankyo.clock.now());
 
     pihole.hang();
     await kankyo.tick(POLL_MS);
@@ -64,7 +63,7 @@ describe("an Instance that stops answering", () => {
     expect(down.statusDetail).toBeNull();
     expect(down.snapshotTakenAt).toBe(takenAt);
     // Four minutes on, the last values are still there.
-    expect(nowSeconds() - takenAt!).toBe(240);
+    expect(kankyo.clock.now() - takenAt!).toBe(240_000);
     expect(valuesOf(down)).toEqual(valuesOf(good));
   });
 });

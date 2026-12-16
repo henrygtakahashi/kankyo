@@ -171,8 +171,8 @@ function Gallery() {
           lastTest: { at: NOW / 1000 - 86_400, result: i === 1 ? "unreachable" : "ok" },
         }))}
         statuses={[
-          { instanceId: "i1", status: "ok", statusDetail: null, snapshotTakenAt: NOW / 1000 - 12 },
-          { instanceId: "i2", status: "down", statusDetail: null, snapshotTakenAt: NOW / 1000 - 240 },
+          { instanceId: "i1", status: "ok", statusDetail: null, snapshotTakenAt: NOW - 12_000 },
+          { instanceId: "i2", status: "down", statusDetail: null, snapshotTakenAt: NOW - 240_000 },
           { instanceId: "i3", status: "unknown", statusDetail: null, snapshotTakenAt: null },
         ]}
       />

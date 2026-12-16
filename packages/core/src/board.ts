@@ -56,7 +56,7 @@ export interface BoardWidget {
   statusDetail: StatusDetail | null;
   /** The Integration's poll interval, the span of the age line. */
   pollSeconds: number;
-  /** When the last Snapshot was taken, in Unix seconds; null when there is none yet. */
+  /** When the last Snapshot was taken, in Unix milliseconds; null when there is none yet. */
   snapshotTakenAt: number | null;
   dataPoints: BoardDataPoint[];
   actions: BoardAction[];
@@ -74,7 +74,7 @@ export interface InstanceStatus {
   instanceId: string;
   status: Status;
   statusDetail: StatusDetail | null;
-  /** When the last Snapshot was taken, in Unix seconds; null when there is none yet. */
+  /** When the last Snapshot was taken, in Unix milliseconds; null when there is none yet. */
   snapshotTakenAt: number | null;
 }
 

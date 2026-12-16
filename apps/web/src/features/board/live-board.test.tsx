@@ -18,7 +18,7 @@ function widget(blocking: StatusValue, over: Partial<BoardWidget> = {}): BoardWi
     status: "ok",
     statusDetail: null,
     pollSeconds: 15,
-    snapshotTakenAt: NOW / 1000 - 12,
+    snapshotTakenAt: NOW - 12_000,
     dataPoints: [
       { key: "blocking_status", label: "Blocking", kind: "status", display: "status_badge", value: blocking },
       { key: "queries_total", label: "Total queries, 24 h", kind: "count", display: "number", value: 812 },
@@ -59,7 +59,7 @@ function spokenAge(dns: ReturnType<typeof show>): string {
 const MIN = 60;
 /** A Widget whose last Snapshot is `age` seconds old, in the given Status. */
 const failing = (status: BoardWidget["status"], age: number, over: Partial<BoardWidget> = {}) =>
-  widget({ value: "enabled" }, { status, snapshotTakenAt: NOW / 1000 - age, ...over });
+  widget({ value: "enabled" }, { status, snapshotTakenAt: NOW - age * 1000, ...over });
 
 describe("the Board from the server's response", () => {
   it("shows each Widget's three Data points, blocking first", () => {
@@ -188,7 +188,7 @@ describe("a Widget whose Instance isn't ok", () => {
     ["auth_error", "Actions are unavailable until the password is replaced."],
     ["unknown", "Actions wait for the check to finish."],
   ] as const)("disables every Action button while %s, and says why", (status, reason) => {
-    const dns = show(failing(status, 4 * MIN, { snapshotTakenAt: NOW / 1000 - 240 }));
+    const dns = show(failing(status, 4 * MIN, { snapshotTakenAt: NOW - 240_000 }));
     for (const name of PAUSES) {
       const button = dns.getByRole("button", { name, description: reason });
       expect(button).toHaveProperty("disabled", true);

@@ -1,5 +1,4 @@
 import type { Status, StatusDetail } from "@kankyo/core";
-import { unixSeconds } from "../../shared/clock.js";
 import { IntegrationSessions, type ActionOutcome, type ReadTarget } from "../integrations/index.js";
 import type { InstanceView } from "@kankyo/core";
 import { credentialFor, findInstance, listInstances, type InstancesContext } from "../instances/index.js";
@@ -115,7 +114,7 @@ export class Poller {
     const result = await this.#sessions.read(instanceId, this.#target(instance));
     // Deleted or shut down while the read was out: keep nothing from it.
     if (this.#stopped || !findInstance(ctx, instanceId)) return;
-    if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: unixSeconds(ctx.clock) });
+    if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: ctx.clock.now() });
     this.#setStatus(instanceId, result.status, result.status === "down" ? (result.detail ?? null) : null);
     // The next poll is due one interval after this one started, so reads keep a steady beat. A
     // read longer than the interval is never overlapped: the next one starts when it ends.

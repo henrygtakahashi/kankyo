@@ -24,7 +24,7 @@ const live = (instanceId: string, status: InstanceStatus["status"], age: number 
   instanceId,
   status,
   statusDetail: null,
-  snapshotTakenAt: age === null ? null : NOW / 1000 - age,
+  snapshotTakenAt: age === null ? null : NOW - age * 1000,
 });
 
 /** What a screen reader gets: everything but what is hidden from it. */

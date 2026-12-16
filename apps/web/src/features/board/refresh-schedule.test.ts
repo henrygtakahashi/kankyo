@@ -14,7 +14,7 @@ function widget(age: number | null, status: Status = "ok"): BoardWidget {
     status,
     statusDetail: null,
     pollSeconds: 15,
-    snapshotTakenAt: age === null ? null : NOW / 1000 - age,
+    snapshotTakenAt: age === null ? null : NOW - age * 1000,
     dataPoints: [],
     actions: [],
   };
@@ -26,6 +26,10 @@ describe("when the Board asks the server again", () => {
   it("asks right after the next Snapshot is due, not up to 5 s later", () => {
     // 12 s old, polled every 15 s: due in 3 s, plus a quarter second for the read.
     expect(nextRefreshIn(board(widget(12)), NOW)).toBe(3250);
+  });
+
+  it("aims to the millisecond for a Snapshot taken part way through a second", () => {
+    expect(nextRefreshIn(board(widget(12.4)), NOW)).toBe(2850);
   });
 
   it("never waits longer than the usual 5 s", () => {

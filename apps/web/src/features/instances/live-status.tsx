@@ -41,7 +41,7 @@ export function useLiveStatuses(initial: StatusesResponse | "failed") {
  * the exact time is the age's title.
  */
 export function LiveStatus({ live, now, className }: { live: InstanceStatus; now: number; className?: string }) {
-  const takenAt = live.snapshotTakenAt === null ? undefined : live.snapshotTakenAt * 1000;
+  const takenAt = live.snapshotTakenAt ?? undefined;
   const age = takenAt === undefined ? undefined : (now - takenAt) / 1000;
   return (
     <div role="group" aria-label="Status" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>

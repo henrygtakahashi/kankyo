@@ -54,7 +54,7 @@ function blockingFrom(value: unknown, ageSeconds: number): Blocking {
 
 /** A Board Widget as the Pi-hole Widget draws it, at the time `now` (ms). */
 export function widgetView(widget: BoardWidget, now: number): PiholeWidgetView {
-  const takenAt = widget.snapshotTakenAt === null ? undefined : widget.snapshotTakenAt * 1000;
+  const takenAt = widget.snapshotTakenAt ?? undefined;
   const value = (key: string) => {
     const found = widget.dataPoints.find((d) => d.key === key);
     return found && "value" in found ? found.value : null;

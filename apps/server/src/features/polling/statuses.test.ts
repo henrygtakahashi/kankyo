@@ -17,8 +17,6 @@ afterEach(async () => {
   await pihole.close();
 });
 
-const nowSeconds = () => Math.floor(kankyo.clock.now() / 1000);
-
 async function addPihole(name: string): Promise<string> {
   const res = await kankyo.client.api.instances.$post({ json: { app: "pihole", url: pihole.url, password: pihole.password, name } });
   if (res.status !== 201) throw new Error(`expected the Instance to save, got ${res.status}`);
@@ -41,13 +39,23 @@ describe("GET /api/statuses: each Instance's live Status, for the Instance pages
 
     expect(await statuses()).toEqual({
       now: kankyo.clock.now(),
-      statuses: listed.map((instanceId) => ({ instanceId, status: "ok", statusDetail: null, snapshotTakenAt: nowSeconds() })),
+      statuses: listed.map((instanceId) => ({ instanceId, status: "ok", statusDetail: null, snapshotTakenAt: kankyo.clock.now() })),
     });
+  });
+
+  it("gives the Snapshot's time to the millisecond", async () => {
+    // Part way through a second: the time isn't rounded down to it.
+    kankyo.clock.advance(1_250);
+    const id = await addPihole("Basement Pi-hole");
+
+    const [status] = (await statuses()).statuses;
+    expect(status).toEqual({ instanceId: id, status: "ok", statusDetail: null, snapshotTakenAt: kankyo.clock.now() });
+    expect(status!.snapshotTakenAt! % 1000).toBe(250);
   });
 
   it("follows the poller: down once the Instance stops answering, keeping the old Snapshot's time", async () => {
     const id = await addPihole("Basement Pi-hole");
-    const takenAt = nowSeconds();
+    const takenAt = kankyo.clock.now();
     pihole.hang();
     await kankyo.tick(POLL_MS);
 

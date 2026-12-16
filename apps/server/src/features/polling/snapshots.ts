@@ -1,7 +1,7 @@
 import type { DataPointValues } from "@kankyo/core";
 import type { AppContext } from "../../shared/context.js";
 
-/** An Instance's most recent successful read, with when it was taken (Unix seconds). */
+/** An Instance's most recent successful read, with when it was taken (Unix milliseconds). */
 export interface Snapshot {
   values: DataPointValues;
   takenAt: number;

@@ -5,8 +5,9 @@ export const REFRESH_MS = 5000;
 /** How often it asks while a due Snapshot hasn't arrived yet. */
 const CATCH_UP_MS = 500;
 /**
- * After a Snapshot is due, a little longer: the server polls 15 s after the last read ended, and
- * the Snapshot's time is rounded down to the second, so the next one never lands early.
+ * After a Snapshot is due, a little longer, for the read itself: the server starts a poll 15 s
+ * after the previous one started and keeps the Snapshot's time to the millisecond, so the next
+ * one is never early, only late by as long as its read takes.
  */
 const DUE_MARGIN_MS = 250;
 /** How long past due the Board keeps asking quickly before it goes back to its usual pace. */

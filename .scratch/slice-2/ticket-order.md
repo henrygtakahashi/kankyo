@@ -10,3 +10,4 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 | 04 | The Host Widget's live Data points (`04-host-widget-with-live-data-points.md`) | ready |
 | 05 | Health (`05-health.md`) | ready |
 | 06 | UI critique and polish (`06-ui-critique-and-polish.md`) | ready |
+| 07 | Make Kankyō installable by others and the repository public again (`07-make-the-repository-public-again.md`) | ready |

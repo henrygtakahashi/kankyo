@@ -4,6 +4,7 @@ import { api, attempt } from "../../lib/api";
 import { Board } from "./board";
 import { LiveBoard } from "./live-board";
 import { loadBoard, removePlaceholder, runAction } from "./board-api";
+import { nextRefreshIn, REFRESH_MS } from "./refresh-schedule";
 import type { BoardAction, PendingAction } from "./live-board";
 import { LogOutEverywhere } from "../auth";
 import { copy } from "../../lib/copy";
@@ -11,13 +12,11 @@ import { PageFoot } from "../../components/page-foot";
 import { ShellBar } from "../../components/shell-bar";
 import { useLogOut } from "../../lib/use-log-out";
 
-/** How often the page asks for the Board again; the server itself polls each Instance every 15 s. */
-const REFRESH_MS = 5000;
-
 /**
- * The Board, kept current: it asks the server again every 5 seconds and redraws every second,
- * so ages and a pause's time left move. Ages are measured on the server's clock, corrected by
- * the difference seen when the Board arrived.
+ * The Board, kept current: it asks the server again every 5 seconds, sooner when a Snapshot is
+ * about to be due (refresh-schedule.ts), and redraws every second, so ages and a pause's time
+ * left move. Ages are measured on the server's clock, corrected by the difference seen when the
+ * Board arrived.
  */
 export function BoardPage({ username, initial }: { username: string; initial: BoardResponse | "failed" }) {
   const [response, setResponse] = useState(initial === "failed" ? undefined : initial);
@@ -29,17 +28,22 @@ export function BoardPage({ username, initial }: { username: string; initial: Bo
     document.title = `${copy.board.title} · ${copy.brand}`;
   }, []);
 
+  /** Counts every answer, failed ones too, so the next request is always scheduled. */
+  const [answers, setAnswers] = useState(0);
+
   async function refresh() {
     const next = await loadBoard();
+    setAnswers((n) => n + 1);
     if (next === "failed") return;
     setResponse(next);
     setOffset(next.now - Date.now());
   }
 
   useEffect(() => {
-    const timer = setInterval(() => void refresh(), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, []);
+    const wait = response === undefined ? REFRESH_MS : nextRefreshIn(response, Date.now() + offset);
+    const timer = setTimeout(() => void refresh(), wait);
+    return () => clearTimeout(timer);
+  }, [response, offset, answers]);
 
   const [pending, setPending] = useState<Record<string, PendingAction>>({});
   const [failures, setFailures] = useState<Record<string, string>>({});

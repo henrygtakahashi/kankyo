@@ -139,3 +139,66 @@ describe("keyboard focus around an Action", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "5 min" }));
   });
 });
+
+describe("the age line's fill", () => {
+  /** The fill of the age line: drawn only, so found by its place under the line, beside the clock. */
+  const fillOf = (container: HTMLElement) =>
+    within(container).getByRole("time").parentElement!.previousElementSibling!.firstElementChild as HTMLElement;
+
+  function stubMotion(reduce: boolean) {
+    const animate = vi.fn(() => ({ cancel: vi.fn() }) as unknown as Animation);
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query === "(prefers-reduced-motion: reduce)" }));
+    HTMLElement.prototype.animate = animate;
+    return animate;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  });
+
+  const at = (age: number) => ({ ...view({ state: "enabled" }), takenAt: NOW - age * 1000 });
+  const draw = (v: PiholeWidgetView, now = NOW) => <PiholeWidget view={v} now={now} onPause={() => {}} onResume={() => {}} />;
+
+  it("sweeps once, smoothly, from the Snapshot's age to full: the clock's ticks don't move it", () => {
+    const animate = stubMotion(false);
+    const { rerender } = render(draw(at(12)));
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate).toHaveBeenCalledWith([{ transform: "scaleX(0.8)" }, { transform: "scaleX(1)" }], {
+      duration: 3000,
+      easing: "linear",
+      fill: "forwards",
+    });
+    rerender(draw(at(12), NOW + 1000));
+    rerender(draw(at(12), NOW + 2000));
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts afresh from empty when a new Snapshot arrives", () => {
+    const animate = stubMotion(false);
+    const { rerender } = render(draw(at(12)));
+    rerender(draw({ ...at(0) }, NOW));
+    expect(animate).toHaveBeenCalledTimes(2);
+    expect(animate).toHaveBeenLastCalledWith([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: 15000,
+      easing: "linear",
+      fill: "forwards",
+    });
+  });
+
+  it("stays full without moving once the Snapshot is older than the interval", () => {
+    const animate = stubMotion(false);
+    const { container } = render(draw(at(16)));
+    expect(animate).not.toHaveBeenCalled();
+    expect(fillOf(container).style.transform).toBe("scaleX(1)");
+  });
+
+  it("doesn't sweep when the owner prefers reduced motion: it steps with the clock instead", () => {
+    const animate = stubMotion(true);
+    const { container, rerender } = render(draw(at(12)));
+    expect(animate).not.toHaveBeenCalled();
+    expect(fillOf(container).style.transform).toBe("scaleX(0.8)");
+    rerender(draw(at(12), NOW + 1500));
+    expect(fillOf(container).style.transform).toBe("scaleX(0.9)");
+  });
+});

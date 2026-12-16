@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -173,16 +173,17 @@ export function AgeLine({
         aria-hidden="true"
         style={{ ["--ticks" as string]: view.pollSeconds }}
       >
-        {/* Keyed by its Snapshot: within one the fill glides with the clock, and a new one starts
-            it afresh, so it snaps back rather than sweeping backward. */}
-        <span
-          key={view.takenAt}
+        {/* Keyed by its Snapshot and tone: a new Snapshot starts it afresh, so it snaps back
+            rather than sweeping backward, and a failure stops a sweep under way. */}
+        <AgeFill
+          key={`${view.takenAt}-${tone}`}
+          fill={fill}
+          remainingMs={tone === "fresh" ? (view.pollSeconds - ageSeconds) * 1000 : 0}
           className={cn(
             "absolute inset-x-0 -bottom-px h-0.5 origin-left bg-ink [transition:transform_1s_linear] motion-reduce:transition-none",
             "group-data-[tone=failure]/age:stale-hatch group-data-[tone=failure]/age:h-1.5 group-data-[tone=failure]/age:transition-none",
             "group-data-[tone=checking]/age:hidden",
           )}
-          style={{ transform: `scaleX(${fill})` }}
         />
       </span>
       <p className="flex justify-between gap-3 text-muted">
@@ -195,6 +196,32 @@ export function AgeLine({
       </p>
     </div>
   );
+}
+
+/** True when the browser can run the sweep and the owner hasn't asked for reduced motion. */
+const canSweep = () =>
+  typeof HTMLElement.prototype.animate === "function" &&
+  !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+/**
+ * The age line's fill. While the data is fresh it is one linear sweep per Snapshot, from its age
+ * on arrival to full at the end of the interval, run by the browser: redrawing it on every 1 s
+ * tick made it stop and start. With reduced motion, or once full, it steps with the clock.
+ */
+function AgeFill({ fill, remainingMs, className }: { fill: number; remainingMs: number; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // Fixed on arrival: later ticks must not restart or retarget the sweep.
+  const [sweep] = useState(() => (remainingMs > 0 && canSweep() ? { from: fill, duration: remainingMs } : undefined));
+  useEffect(() => {
+    if (!sweep || !ref.current) return;
+    const animation = ref.current.animate([{ transform: `scaleX(${sweep.from})` }, { transform: "scaleX(1)" }], {
+      duration: sweep.duration,
+      easing: "linear",
+      fill: "forwards",
+    });
+    return () => animation.cancel();
+  }, [sweep]);
+  return <span ref={ref} className={className} style={{ transform: `scaleX(${sweep ? sweep.from : fill})` }} />;
 }
 
 /**

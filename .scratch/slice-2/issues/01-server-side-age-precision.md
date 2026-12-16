@@ -4,11 +4,16 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done (the real-app check is the owner's, by hand)
 
-- [ ] The poller schedules each poll 15 s after the previous one started; a read longer than the interval is not overlapped (tested on the injected clock)
-- [ ] A migration converts `snapshots.taken_at` to Unix milliseconds (database-level test from the previous schema version)
-- [ ] `snapshotTakenAt` in `BoardWidget` and `InstanceStatus` is Unix milliseconds; the Board and the Instance pages read it correctly
-- [ ] `formatAge` never says "1 s ago" for an age under one second
-- [ ] The margin comment in `refresh-schedule.ts` matches the new behaviour
+- [x] The poller schedules each poll 15 s after the previous one started; a read longer than the interval is not overlapped (tested on the injected clock)
+- [x] A migration converts `snapshots.taken_at` to Unix milliseconds (database-level test from the previous schema version)
+- [x] `snapshotTakenAt` in `BoardWidget` and `InstanceStatus` is Unix milliseconds; the Board and the Instance pages read it correctly
+- [x] `formatAge` never says "1 s ago" for an age under one second
+- [x] The margin comment in `refresh-schedule.ts` matches the new behaviour
 - [ ] Seen in the real app: the age line resets when it fills and a new one starts empty
+
+**Notes from the implementation (2026-12-16):**
+- A Snapshot is timed from the start of its read (the moment the next poll is counted from), so the next Snapshot is never early against its time plus the interval; it is late only by as long as its read takes, which the Board's 250 ms margin covers.
+- Under one second the age reads "0 s ago" ("0 seconds ago" spoken), in the existing s/min/h vocabulary; `formatAge` already floored, so the "1 s ago" came from the server's rounding, now gone.
+- Migration `0005-snapshot-times-in-milliseconds.sql` multiplies `snapshots.taken_at` by 1000; every other time stays in Unix seconds (noted in `docs/references/kankyo-schema.sql`).

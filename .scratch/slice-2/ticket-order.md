@@ -4,7 +4,7 @@ Tickets are implemented strictly in this order (CLAUDE.md). A ticket starts only
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | Server-side age precision (`01-server-side-age-precision.md`) | ready |
+| 01 | Server-side age precision (`01-server-side-age-precision.md`) | done, merged (the real-app check is the owner's) |
 | 02 | Draw Widgets from their Displays (`02-draw-widgets-from-their-displays.md`) | ready |
 | 03 | The Host Integration and adding a Host Instance (`03-add-a-host-instance-with-connection-test.md`) | ready |
 | 04 | The Host Widget's live Data points (`04-host-widget-with-live-data-points.md`) | ready |

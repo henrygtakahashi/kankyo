@@ -72,6 +72,11 @@ export interface FakePihole {
   setPassword: (password: string) => void;
   /** Stop answering: requests are accepted and never answered, so callers time out. */
   hang: () => void;
+  /**
+   * From now on, hold every answer until the returned function is called, as a slow Pi-hole
+   * would: requests are received (and recorded) at once, answered on release.
+   */
+  hold: () => () => void;
   /** Serve a new self-signed certificate from the next connection on (TLS only). */
   rotateCertificate: () => void;
   /** SIDs it handed out that haven't been logged out. */
@@ -88,6 +93,7 @@ export interface FakePihole {
 export async function startFakePihole(options: FakePiholeOptions = {}): Promise<FakePihole> {
   let password = "fake-pihole app password";
   let hanging = false;
+  let held: (() => void)[] | undefined;
   let certificate = options.tls ? selfSignedCertificate() : undefined;
   let nextSid = 1;
   const sessions = new Set<string>();
@@ -116,56 +122,61 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
       const path = new URL(req.url ?? "/", "http://fake").pathname;
       requests.push({ method: req.method ?? "", path, headers: req.headers, body });
       if (hanging) return;
-      const sid = req.headers["x-ftl-sid"] ?? req.headers.sid;
-      if (path === "/api/auth" && req.method === "POST") {
-        const sent = (JSON.parse(body || "{}") as { password?: unknown }).password;
-        if (sent !== password) return replay(res, fixture("auth-wrong-password"));
-        const fresh = `fake-sid-${nextSid++}`;
-        sessions.add(fresh);
-        return replay(res, fixture("auth-ok"), fresh);
-      }
-      if (typeof sid !== "string") return replay(res, fixture("auth-no-sid"));
-      if (!sessions.has(sid)) return replay(res, fixture("expired-sid"));
-      if (path === "/api/dns/blocking" && req.method === "GET") {
-        return replay(
-          res,
-          patched("dns-blocking", (body) => {
-            if (blocking) Object.assign(body, blocking);
-          }),
-        );
-      }
-      if (path === "/api/dns/blocking" && req.method === "POST") {
-        const sent = JSON.parse(body || "{}") as { blocking?: unknown; timer?: unknown };
-        if (typeof sent.blocking !== "boolean") {
-          res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
-          return res.end('{"error":{"key":"bad_request","message":"Invalid request","hint":null}}');
-        }
-        blocking = sent.blocking
-          ? { blocking: "enabled", timer: null }
-          : { blocking: "disabled", timer: typeof sent.timer === "number" ? sent.timer : null };
-        return replay(
-          res,
-          patched("dns-blocking", (body) => {
-            Object.assign(body, blocking);
-          }),
-        );
-      }
-      if (path === "/api/stats/summary" && req.method === "GET") {
-        return replay(
-          res,
-          patched("stats-summary", (body) => {
-            const queries = body.queries as Record<string, unknown>;
-            if (summary) Object.assign(queries, { total: summary.total, percent_blocked: summary.percentBlocked });
-          }),
-        );
-      }
-      if (path === "/api/auth" && req.method === "DELETE") {
-        sessions.delete(sid);
-        return replay(res, fixture("auth-logout"));
-      }
-      res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
-      res.end('{"error":{"key":"not_found","message":"Not found","hint":null}}');
+      if (held) return void held.push(() => answer(req, res, path, body));
+      answer(req, res, path, body);
     });
+  };
+
+  const answer = (req: IncomingMessage, res: ServerResponse, path: string, body: string) => {
+    const sid = req.headers["x-ftl-sid"] ?? req.headers.sid;
+    if (path === "/api/auth" && req.method === "POST") {
+      const sent = (JSON.parse(body || "{}") as { password?: unknown }).password;
+      if (sent !== password) return replay(res, fixture("auth-wrong-password"));
+      const fresh = `fake-sid-${nextSid++}`;
+      sessions.add(fresh);
+      return replay(res, fixture("auth-ok"), fresh);
+    }
+    if (typeof sid !== "string") return replay(res, fixture("auth-no-sid"));
+    if (!sessions.has(sid)) return replay(res, fixture("expired-sid"));
+    if (path === "/api/dns/blocking" && req.method === "GET") {
+      return replay(
+        res,
+        patched("dns-blocking", (body) => {
+          if (blocking) Object.assign(body, blocking);
+        }),
+      );
+    }
+    if (path === "/api/dns/blocking" && req.method === "POST") {
+      const sent = JSON.parse(body || "{}") as { blocking?: unknown; timer?: unknown };
+      if (typeof sent.blocking !== "boolean") {
+        res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+        return res.end('{"error":{"key":"bad_request","message":"Invalid request","hint":null}}');
+      }
+      blocking = sent.blocking
+        ? { blocking: "enabled", timer: null }
+        : { blocking: "disabled", timer: typeof sent.timer === "number" ? sent.timer : null };
+      return replay(
+        res,
+        patched("dns-blocking", (body) => {
+          Object.assign(body, blocking);
+        }),
+      );
+    }
+    if (path === "/api/stats/summary" && req.method === "GET") {
+      return replay(
+        res,
+        patched("stats-summary", (body) => {
+          const queries = body.queries as Record<string, unknown>;
+          if (summary) Object.assign(queries, { total: summary.total, percent_blocked: summary.percentBlocked });
+        }),
+      );
+    }
+    if (path === "/api/auth" && req.method === "DELETE") {
+      sessions.delete(sid);
+      return replay(res, fixture("auth-logout"));
+    }
+    res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
+    res.end('{"error":{"key":"not_found","message":"Not found","hint":null}}');
   };
 
   const server: Server | HttpsServer = certificate
@@ -193,6 +204,14 @@ export async function startFakePihole(options: FakePiholeOptions = {}): Promise<
     },
     hang: () => {
       hanging = true;
+    },
+    hold: () => {
+      const queue: (() => void)[] = [];
+      held = queue;
+      return () => {
+        if (held === queue) held = undefined;
+        for (const reply of queue.splice(0)) reply();
+      };
     },
     rotateCertificate: () => {
       if (!certificate) throw new Error("the fake Pi-hole serves plain HTTP");

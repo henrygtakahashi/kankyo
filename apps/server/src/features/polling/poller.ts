@@ -1,13 +1,12 @@
 import type { Status, StatusDetail } from "@kankyo/core";
-import { unixSeconds } from "../../shared/clock.js";
 import { IntegrationSessions, type ActionOutcome, type ReadTarget } from "../integrations/index.js";
 import type { InstanceView } from "@kankyo/core";
 import { credentialFor, findInstance, listInstances, type InstancesContext } from "../instances/index.js";
 import { saveSnapshot } from "./snapshots.js";
 
 /**
- * Reads every Instance's Data points on its Integration's interval (15 s for Pi-hole), on the
- * injected clock. A successful read overwrites the Snapshot and makes the Status ok; no answer
+ * Reads every Instance's Data points on its Integration's interval (15 s for Pi-hole), from the
+ * start of one read to the start of the next, on the injected clock. A successful read overwrites the Snapshot and makes the Status ok; no answer
  * makes it down, a rejected Credential auth_error. Status lives in memory and is unknown from
  * boot until the first poll. Logs carry the Instance id and Status only.
  */
@@ -111,14 +110,20 @@ export class Poller {
     const ctx = this.#ctx;
     const instance = findInstance(ctx, instanceId);
     if (!instance) return;
+    const startedAt = ctx.clock.now();
     const result = await this.#sessions.read(instanceId, this.#target(instance));
     // Deleted or shut down while the read was out: keep nothing from it.
     if (this.#stopped || !findInstance(ctx, instanceId)) return;
-    if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: unixSeconds(ctx.clock) });
+    // Timed from the read's start, the moment the next poll is counted from, so the next
+    // Snapshot is never early against this one's time plus the interval.
+    if (result.status === "ok") saveSnapshot(ctx, instanceId, { values: result.values, takenAt: startedAt });
     this.#setStatus(instanceId, result.status, result.status === "down" ? (result.detail ?? null) : null);
+    // The next poll is due one interval after this one started, so reads keep a steady beat. A
+    // read longer than the interval is never overlapped: the next one starts when it ends.
+    const dueIn = Math.max(0, startedAt + ctx.integrationFor(instance.app).pollSeconds * 1000 - ctx.clock.now());
     this.#timers.set(
       instanceId,
-      ctx.clock.after(ctx.integrationFor(instance.app).pollSeconds * 1000, () => void this.pollNow(instanceId)),
+      ctx.clock.after(dueIn, () => void this.pollNow(instanceId)),
     );
   }
 }

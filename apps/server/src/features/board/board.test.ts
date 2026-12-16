@@ -62,7 +62,7 @@ describe("the Default Widget", () => {
         status: "ok",
         statusDetail: null,
         pollSeconds: 15,
-        snapshotTakenAt: Math.floor(kankyo.clock.now() / 1000),
+        snapshotTakenAt: kankyo.clock.now(),
         dataPoints: [
           { key: "blocking_status", label: "Blocking", kind: "status", display: "status_badge", value: { value: "enabled" } },
           { key: "queries_total", label: "Total queries, 24 h", kind: "count", display: "number", value: summary.queries.total },
@@ -93,7 +93,7 @@ describe("the Default Widget", () => {
     expect(valueOf(widget!, "queries_total")).toBe(51_234);
     expect(valueOf(widget!, "percent_blocked")).toBe(17.25);
     expect(valueOf(widget!, "blocking_status")).toEqual({ value: "paused", remainingSeconds: 300 });
-    expect(widget!.snapshotTakenAt).toBe(Math.floor(kankyo.clock.now() / 1000));
+    expect(widget!.snapshotTakenAt).toBe(kankyo.clock.now());
 
     pihole.setBlocking({ blocking: "disabled", timer: null });
     await kankyo.tick(POLL_MS);

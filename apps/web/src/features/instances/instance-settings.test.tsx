@@ -51,7 +51,7 @@ describe("an Instance's page, its live Status", () => {
     render(
       <InstanceSettings
         instance={start}
-        live={{ instanceId: "i1", status: "auth_error", statusDetail: null, snapshotTakenAt: SAVED_AT + 360 }}
+        live={{ instanceId: "i1", status: "auth_error", statusDetail: null, snapshotTakenAt: (SAVED_AT + 360) * 1000 }}
         now={NOW}
         port={{} as InstancePort}
         onDeleted={vi.fn()}

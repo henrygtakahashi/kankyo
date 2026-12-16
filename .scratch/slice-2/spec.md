@@ -144,10 +144,6 @@ Missing collectors or sensors never fail the test; they show as "—" on the Wid
 
 An Impeccable critique of the slice, its material fixes, the manual checks no test covers, and the README screenshots refreshed with the Host Widget.
 
-### Ticket 07: installable by others, then public again
-
-The repository is private until someone else can clone Kankyō and run it on their own homelab. Ticket 07 makes that possible (where an image is published, if anywhere; an example `compose.yaml` with Caddy; a step-by-step guide or setup script; a path for people who already run another reverse proxy), without weakening the security model, scans the history for personal data, and ends with the owner making the repository public.
-
 ### Several Instances of the same App
 
 They keep working as today, with no new work, no new tests and no special cases.
@@ -191,9 +187,10 @@ On the homelab: the Board shows the Pi-hole and Host Widgets side by side, both 
 - Attention levels: thresholds an Integration declares (for example a disk above 90 %), which Health could count.
 - A periodic probe without credentials: polls use the Credential, so they can't notice node_exporter later serving without authentication (for example a container recreated without its web config); only a new connection test catches it.
 - TLS with pinning for node_exporter on another machine, read across the LAN.
+- **Installability for other people and making the repository public:** a published image (decided in an ADR), an example `compose.yaml` with Caddy, a step-by-step guide or setup script followed once on a clean machine, a path for people who already run another reverse proxy, a full history scan for personal data as in P01, README install notes, and then the repository visibility decision.
 
 ## Further Notes
 
-- **Ticket order:** binding order in `ticket-order.md`. 01 server-side age precision, 02 Widgets drawn from their Displays, 03 the Host Integration and adding a Host Instance, 04 the Host Widget's live Data points, 05 Health, 06 UI critique and polish, 07 make Kankyō installable by others and the repository public again.
+- **Ticket order:** binding order in `ticket-order.md`. 01 server-side age precision, 02 Widgets drawn from their Displays, 03 the Host Integration and adding a Host Instance, 04 the Host Widget's live Data points, 05 Health, 06 UI critique and polish. Slice 2 ends with ticket 06.
 - The web half of the age fix (Board refresh timing and the smooth age line) was merged before this slice, on 2026-12-15.
 - Health was deferred from slice 1 (`.scratch/slice-1-pihole/spec.md`, Out of Scope) and shaped by ticket 12's critique (`apps/web/.impeccable/critique/2026-12-06T06-13-57Z__src.md`).

@@ -8,12 +8,10 @@
 
 **Status:** ready-for-agent
 
-**Before starting:** the owner decides the spec's two open points (boot partitions in Disks; one disk mounted twice).
-
 - [ ] The parser reads the recorded fixture; the fixture is sanitized by the recording script, passes Host's allowlist hygiene check, and was shown to the owner before it was committed
 - [ ] CPU, Memory, Disks, Temperature, Network in, Network out and Uptime come from the fake node_exporter and update on the next poll
 - [ ] Rates are absent on the first reading and present on the second; a counter going backwards yields no value that round
-- [ ] Disks lists every real filesystem fullest first, with the exclusions in the spec; an unmounted disk's row is gone on the next poll; an empty list draws "no disks"
+- [ ] Disks lists every real filesystem fullest first, with the exclusions in the spec (`/boot/efi` and `efivarfs` excluded, a separate `/boot` kept, one row per device under its shortest mount point); an unmounted disk's row is gone on the next poll; an empty list draws "no disks"
 - [ ] Temperature is coretemp's "Package id 0", else the hottest coretemp core, else "—"
 - [ ] Throughput is drawn in SI bits per second with 3 significant figures; temperature in whole °C; uptime in its two largest units without seconds, "just now" under a minute
 - [ ] An absent Data point draws "—" and is spoken as "not measured yet"

@@ -122,9 +122,9 @@ Missing collectors or sensors never fail the test; they show as "—" on the Wid
 ### Ticket 04: the Host Widget's live Data points
 
 - **Parser:** an in-house parser for the subset of Prometheus's text exposition format Host needs (`name{labels} value` lines, `#` lines skipped, label escaping), in Host's Integration folder. No new dependency.
-- **CPU:** busy share = 1 − (Δidle + Δiowait) / Δtotal over all CPUs and modes, between two readings.
+- **CPU:** busy share = 1 − (Δidle + Δiowait) / Δtotal over all CPUs and modes, between two readings (iowait counts as idle).
 - **Memory:** `1 − MemAvailable / MemTotal`.
-- **Disks:** one row per real filesystem: mount point (with the `/host` prefix removed) and used percent `1 − avail / size`, sorted fullest first. Excluded: read-only filesystems (`node_filesystem_readonly == 1`) and these types: `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `proc`, `sysfs`, `cgroup`, `cgroup2`, `autofs`, `devpts`, `mqueue`, `nsfs`, `tracefs`, `debugfs`, `securityfs`, `pstore`, `bpf`, `configfs`, `fusectl`, `hugetlbfs`, `ramfs`, `binfmt_misc`, `rpc_pipefs`, `efivarfs`, `fuse.lxcfs`, `nfsd`. A disk that is unmounted simply has no row (nothing is remembered). An empty list draws "no disks".
+- **Disks:** one row per real filesystem: mount point (with the `/host` prefix removed) and used percent `1 − avail / size`, sorted fullest first. Excluded: read-only filesystems (`node_filesystem_readonly == 1`) and these types: `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `proc`, `sysfs`, `cgroup`, `cgroup2`, `autofs`, `devpts`, `mqueue`, `nsfs`, `tracefs`, `debugfs`, `securityfs`, `pstore`, `bpf`, `configfs`, `fusectl`, `hugetlbfs`, `ramfs`, `binfmt_misc`, `rpc_pipefs`, `efivarfs`, `fuse.lxcfs`, `nfsd`; and the mount point `/boot/efi` (the EFI system partition: small and static). A separate `/boot`, when one exists, stays as a row, because a full `/boot` breaks kernel updates. A device mounted at several mount points (bind mounts) is one row, under its shortest mount point. The expected rows are `/` and the data disk's mount point (for example `/srv/data`). A disk that is unmounted simply has no row (nothing is remembered). An empty list draws "no disks".
 - **Temperature:** the coretemp sensor labelled "Package id 0"; if there is none, the hottest coretemp core; if there is no coretemp, absent ("—"). Never another chip (the NVMe is a candidate for later).
 - **Network in and out:** the byte counters of every interface node_exporter reports (only physical ones, after the exclusion), summed, per second. It is all traffic through the server's physical NIC, LAN traffic included (Navidrome streaming, Syncthing), not internet usage only: the Widget's design says so.
 - **Uptime:** now − `node_boot_time_seconds`, drawn in its two largest units without seconds ("3 d 4 h", "5 h 12 min", "8 min"), "just now" under a minute; it changes only with each poll.
@@ -188,13 +188,6 @@ On the homelab: the Board shows the Pi-hole and Host Widgets side by side, both 
 - A periodic probe without credentials: polls use the Credential, so they can't notice node_exporter later serving without authentication (for example a container recreated without its web config); only a new connection test catches it.
 - TLS with pinning for node_exporter on another machine, read across the LAN.
 - **Installability for other people:** a published image, an example `compose.yaml` with Caddy, a step-by-step guide or setup script, and a path for people who already run another reverse proxy, without weakening the security model.
-
-## Open Points for the Owner
-
-Not settled in the grilling; to decide before ticket 04 starts:
-
-- **Boot partitions in Disks:** `/boot` and `/boot/efi` are real, writable filesystems, so the rule above lists them as rows ("/boot/efi 1 %"). Keep them, or exclude mount points under `/boot`?
-- **One disk mounted twice:** bind mounts can show the same device at several mount points. Proposed: one row per device, under its shortest mount point.
 
 ## Further Notes
 

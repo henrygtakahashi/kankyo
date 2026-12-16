@@ -5,8 +5,12 @@ A self-hosted dashboard for one homelab: it reads data from the homelab's apps, 
 ## Apps and connections
 
 **App**:
-A piece of homelab software Kankyō knows how to talk to, such as Pi-hole or Syncthing.
+A piece of homelab software, or a machine in the homelab, that Kankyō knows how to talk to, such as Pi-hole, Syncthing or Host.
 _Avoid_: Service, application type
+
+**Host**:
+The App for a homelab machine itself: its processor, memory, disks, temperature and network. Read-only: it has no Actions.
+_Avoid_: Server, system, node, machine metrics
 
 **Integration**:
 Kankyō's built-in support for one App: the Data points it can read and the Actions it can perform. Exactly one per App; it ships with Kankyō and the user never creates one.
@@ -54,6 +58,10 @@ _Avoid_: State, health (for a single Instance)
 **Health**:
 The combined Status of all Instances: the answer to "is everything OK?".
 _Avoid_: Overall status
+
+**Attention**:
+A reading that crosses a threshold its Integration declares, such as a disk above 90 % full. It is separate from Status: an Instance can be ok and still need attention.
+_Avoid_: Warning, alert, alarm
 
 **Snapshot**:
 The most recent successful read of an Instance's Data points, together with when it was taken.

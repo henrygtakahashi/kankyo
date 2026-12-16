@@ -25,7 +25,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Ticket workflow
 
-Tickets are implemented strictly in the order of `.scratch/slice-1-pihole/ticket-order.md`.
+Tickets follow the `ticket-order.md` of the current slice, which is the latest `.scratch/slice-N/` folder with tickets not all done.
 
 - Start a ticket only when I say "go" or "start the next ticket". The next ticket is the first one not done in `ticket-order.md`; every ticket before it must be done and merged. One ticket per task: never start the following ticket in the same task.
 - Never reorder, skip, split or merge tickets, and never change a ticket's scope, without my explicit approval. If you think the order or scope should change, say so and wait.

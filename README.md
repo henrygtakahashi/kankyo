@@ -8,7 +8,7 @@ It runs on your own server and talks only to your own services. No cloud, no ana
 
 <img src="docs/screenshots/board-dark.png" alt="Kankyō's dashboard in dark mode, with a card for Pi-hole and cards for other services">
 
-<sub>Screenshots use fake data. Only the Pi-hole card works today. The other cards show services planned for later.</sub>
+<p><sub>Screenshots use fake data. Only the Pi-hole card works today. The other cards show services planned for later.</sub></p>
 
 <p align="center">
   <img src="docs/screenshots/board-phone-dark.png" width="266" alt="The dashboard on a phone">

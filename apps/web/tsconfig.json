@@ -28,6 +28,7 @@
   "include": [
     "src",
     "preview",
+    "scripts",
     "test"
   ]
 }

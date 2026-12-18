@@ -8,9 +8,11 @@ import "../src/index.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ShellBar } from "../src/components/shell-bar";
-import { Board, PiholeWidget } from "../src/features/board";
+import { Board, PiholeActions, Widget } from "../src/features/board";
+import { piholeBoardWidget } from "../src/features/board/testing/pihole-board-widget";
 import { UiProviders } from "../src/providers";
-import type { Blocking, PiholeWidgetView, Status } from "../src/features/board";
+import type { Status } from "../src/features/board";
+import type { StatusValue } from "@kankyo/core";
 import { SampleWidget, type SampleWidgetView } from "./sample-widget";
 
 type Scenario = "ok" | "paused" | "down" | "auth_error" | "checking" | "empty" | "many";
@@ -44,8 +46,8 @@ function sampleWidgets(now: number): { key: string; placement: { x: number; y: n
         takenAt: fresh(now, 30, 7_000),
         pollSeconds: 30,
         readings: [
-          { label: "Folders up to date", value: "3", unit: "/3" },
-          { label: "Devices connected", value: "2", unit: "/3" },
+          { label: "Folders up to date", value: "3", of: "3" },
+          { label: "Devices connected", value: "2", of: "3" },
         ],
       },
     },
@@ -141,23 +143,18 @@ function Preview() {
     setState((prev) => ({ ...prev, ...scenarioState(s, Date.now()) }));
   };
 
-  const blocking: Blocking =
+  // Time left as Pi-hole would report it when read; the Widget counts it down from there.
+  const blocking: StatusValue =
     state.pausedUntil !== undefined && state.pausedUntil > now
-      ? { state: "paused", remainingSeconds: (state.pausedUntil - now) / 1000 }
-      : { state: "enabled" };
+      ? { value: "paused", remainingSeconds: (state.pausedUntil - state.takenAt) / 1000 }
+      : { value: "enabled" };
 
   const samples = sampleWidgets(now);
 
-  const view: PiholeWidgetView = {
-    title: "DNS",
-    instanceName: "Pi-hole",
-    app: "pihole",
-    status: state.status,
-    pollSeconds: POLL_SECONDS,
-    takenAt: state.takenAt,
-    snapshot: { queriesTotal: state.queries, percentBlocked: state.blocked, blocking },
-    actionsEnabled,
-  };
+  const widget = piholeBoardWidget(
+    { blocking, queriesTotal: state.queries, percentBlocked: state.blocked },
+    { status: state.status, pollSeconds: POLL_SECONDS, snapshotTakenAt: state.takenAt, instance: { actionsEnabled } },
+  );
 
   return (
     <>
@@ -194,11 +191,16 @@ function Preview() {
                   key: "dns",
                   placement: { x: 0, y: 0, w: 4, h: 2 },
                   node: (
-                    <PiholeWidget
-                      view={view}
+                    <Widget
+                      widget={widget}
                       now={now}
-                      onPause={(m) => setState((s) => ({ ...s, pausedUntil: Date.now() + m * 60_000, takenAt: Date.now() }))}
-                      onResume={() => setState((s) => ({ ...s, pausedUntil: undefined, takenAt: Date.now() }))}
+                      actions={
+                        <PiholeActions
+                          widget={widget}
+                          onPause={(m) => setState((s) => ({ ...s, pausedUntil: Date.now() + m * 60_000, takenAt: Date.now() }))}
+                          onResume={() => setState((s) => ({ ...s, pausedUntil: undefined, takenAt: Date.now() }))}
+                        />
+                      }
                     />
                   ),
                 },

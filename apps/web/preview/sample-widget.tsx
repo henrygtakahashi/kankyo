@@ -11,7 +11,8 @@ export interface SampleWidgetView {
   status: Status;
   takenAt: number;
   pollSeconds: number;
-  readings?: { label: string; value: string; unit?: string }[];
+  /** `of` is a denominator ("3/3"), drawn right after the number; `unit` follows a space. */
+  readings?: { label: string; value: string; unit?: string; of?: string }[];
   list?: { name: string; state: "running" | "exited" | "restarting"; detail: string }[];
 }
 
@@ -34,7 +35,10 @@ export function SampleWidget({ view, now }: { view: SampleWidgetView; now: numbe
         <Readings stale={stale}>
           {view.readings.map((r) => (
             <Reading key={r.label} label={r.label}>
-              <ReadingValue unit={r.unit}>{r.value}</ReadingValue>
+              <ReadingValue unit={r.unit}>
+                {r.value}
+                {r.of ? <span className="text-[0.6em] tracking-normal text-muted">/{r.of}</span> : null}
+              </ReadingValue>
             </Reading>
           ))}
         </Readings>

@@ -27,13 +27,17 @@ function board(now: number, snapshotTakenAt: number): BoardResponse {
   return { now, widgets: [widget] };
 }
 
-let animate: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.useFakeTimers({ now: T0, toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "Date"] });
-  animate = vi.fn(() => ({ cancel: vi.fn() }) as unknown as Animation);
-  HTMLElement.prototype.animate = animate;
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
 });
+
+/** Stands in for the browser's animations, so the sweep each Snapshot starts can be read. */
+function stubAnimate() {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }) as unknown as Animation);
+  HTMLElement.prototype.animate = animate;
+  return animate;
+}
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -45,6 +49,7 @@ describe("the Board page's age line when a new Snapshot arrives", () => {
   it("measures the new Snapshot against the time the Board answered, not the last second's tick", async () => {
     // 14 s old on arrival: due at T0 + 1 s, so the Board asks again at T0 + 1.25 s, a quarter
     // second after its clock last ticked. The poll started at T0 + 1.2 s and took 50 ms.
+    const animate = stubAnimate();
     vi.mocked(loadBoard).mockResolvedValue(board(T0 + 1250, T0 + 1200));
     render(<BoardPage username="owner" initial={board(T0, T0 - 14_000)} />);
 

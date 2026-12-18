@@ -37,6 +37,8 @@ export function BoardPage({ username, initial }: { username: string; initial: Bo
     if (next === "failed") return;
     setResponse(next);
     setOffset(next.now - Date.now());
+    // Draw the new Board at the time it answered, not at the last tick, up to a second earlier.
+    setNow(next.now);
   }
 
   useEffect(() => {

@@ -132,7 +132,8 @@ export function AgeLine({
       </div>
     );
   }
-  const ageSeconds = (now - view.takenAt) / 1000;
+  // Never below zero: a Snapshot can read a little newer than a clock that ticks once a second.
+  const ageSeconds = Math.max(0, (now - view.takenAt) / 1000);
   const tone = view.status === "ok" ? "fresh" : view.status === "unknown" ? "checking" : "failure";
   const fill = tone === "fresh" ? Math.min(1, ageSeconds / view.pollSeconds) : tone === "failure" ? 1 : 0;
   const certificate = view.status === "down" && view.statusDetail === "certificate_changed";

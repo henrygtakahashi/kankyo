@@ -186,6 +186,16 @@ describe("the age line's fill", () => {
     });
   });
 
+  it("starts empty, never behind empty, when the Snapshot reads a little newer than the clock", () => {
+    const animate = stubMotion(false);
+    render(draw(at(-0.8)));
+    expect(animate).toHaveBeenCalledWith([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: 15000,
+      easing: "linear",
+      fill: "forwards",
+    });
+  });
+
   it("stays full without moving once the Snapshot is older than the interval", () => {
     const animate = stubMotion(false);
     const { container } = render(draw(at(16)));

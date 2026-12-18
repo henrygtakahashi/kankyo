@@ -1,8 +1,8 @@
 /**
  * Board: the page, its grid and its Widgets, each drawn from its Data points' Displays, with
  * Pi-hole's Actions row. Its public entry point. The parts of a Widget (readings, age line, status
- * mark) are exported for the design preview's sample Widget;
- * the status mark and the age words also show the live Status on the Instance pages.
+ * mark) are exported for the design preview's sample Widget; the status mark and the age words
+ * also show the live Status on the Instance pages.
  */
 export { Board, type Placement } from "./board";
 export { BoardPage } from "./board-page";

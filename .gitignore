@@ -10,6 +10,8 @@
 .env
 .env.*
 !.env.example
+# node_exporter's web config (its bcrypt hash) lives on the host, never here (docs/deployment.md)
+web-config.yml
 
 # Local runtime data: the SQLite database and the master key
 /data/

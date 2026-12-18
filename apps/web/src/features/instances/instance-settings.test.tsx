@@ -210,3 +210,21 @@ describe("arriving from the Board to review a changed certificate", () => {
     expect(port.retest).not.toHaveBeenCalled();
   });
 });
+
+describe("a Host Instance's page", () => {
+  const host = () => instance({ app: "host", name: "server", url: "http://172.20.0.1:9100", certificateFingerprint: null });
+
+  it("has no Actions switch and no Actions hint: Host declares no Actions", () => {
+    setup({}, host());
+    expect(screen.queryByRole("switch", { name: "Allow Actions" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Actions" })).toBeNull();
+    expect(screen.queryByText(/Lets the Board change this Instance/)).toBeNull();
+  });
+
+  it("speaks of its password, not an app password", () => {
+    setup({}, host());
+    expect(screen.getByRole("region", { name: "Replace the password" })).toBeTruthy();
+    expect(screen.getByLabelText("New password")).toBeTruthy();
+    expect(screen.queryByText(/app password/)).toBeNull();
+  });
+});

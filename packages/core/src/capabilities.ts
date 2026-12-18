@@ -140,7 +140,7 @@ export const HOST: IntegrationDeclaration = {
     { key: "cpu_busy", label: "CPU", kind: "percent", unit: "%" },
     { key: "memory_used", label: "Memory", kind: "percent", unit: "%" },
     // One row per real filesystem: its mount point and how full it is.
-    { key: "disks", label: "Disks", kind: "list" },
+    { key: "disks", label: "Disks", kind: "list", unit: "%" },
     // The CPU package's, never another sensor.
     { key: "temperature", label: "Temperature", kind: "temperature", unit: "°C" },
     { key: "network_in", label: "Network in", kind: "throughput" },

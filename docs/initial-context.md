@@ -129,7 +129,7 @@ leaked backups.
 
 ## MVP integrations (in order)
 Pi-hole → Syncthing → Docker (via docker-socket-proxy, instead of Dockge's fragile API)
-→ Navidrome → system metrics (Glances, instead of Cockpit).
+→ Navidrome → system metrics (Host, read from Prometheus node_exporter in a pinned container: ADR-0016; Glances was rejected).
 Dockge and Cockpit are links only.
 
 ## Focus of this session: Pi-hole as the first vertical slice

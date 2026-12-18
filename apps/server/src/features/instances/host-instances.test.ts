@@ -1,7 +1,7 @@
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { BoardResponse, InstanceView } from "@kankyo/core";
+import type { InstanceView } from "@kankyo/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HOST_USERNAME, startFakeNodeExporter, type FakeNodeExporter } from "../integrations/host/testing/fake-node-exporter.js";
 import { startSignedIn, type Harness } from "../../shared/testing/harness.js";
@@ -111,7 +111,8 @@ describe("the Host connection test", () => {
 
 describe("saving a Host Instance", () => {
   it("needs a name: Host has no default one", async () => {
-    const { name: _, ...unnamed } = draft();
+    const { app, url, password } = draft();
+    const unnamed = { app, url, password };
     const created = await kankyo.client.api.instances.$post({ json: unnamed });
     expect(created.status).toBe(400);
     expect(await created.json()).toEqual({ error: "name_required" });
@@ -128,7 +129,7 @@ describe("saving a Host Instance", () => {
     expect(instance).toMatchObject({ app: "host", name: "server", actionsEnabled: false, lastTest: { result: "ok" } });
 
     await kankyo.idle();
-    const board = (await (await kankyo.client.api.board.$get()).json()) as BoardResponse;
+    const board = (await (await kankyo.client.api.board.$get()).json());
     expect(board.widgets).toHaveLength(1);
     const [widget] = board.widgets;
     expect(widget).toMatchObject({ title: "Host", instance: { id: instance.id, name: "server", app: "host" }, actions: [] });
@@ -149,7 +150,7 @@ describe("saving a Host Instance", () => {
     const polls = host.requests.slice(2);
     expect(polls.length).toBeGreaterThan(0);
     for (const poll of polls) expect(poll.authorization).toBe(`Basic ${Buffer.from(`kankyo:${host.password}`).toString("base64")}`);
-    const ok = (await (await kankyo.client.api.board.$get()).json()) as BoardResponse;
+    const ok = (await (await kankyo.client.api.board.$get()).json());
     expect(ok.widgets[0]!.status).toBe("ok");
   });
 

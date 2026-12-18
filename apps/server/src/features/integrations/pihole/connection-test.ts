@@ -1,6 +1,7 @@
 import type { ConnectionOutcome } from "@kankyo/core";
 import { z } from "zod";
-import { OutboundError, outbound } from "../../../shared/http/outbound.js";
+import { outbound } from "../../../shared/http/outbound.js";
+import { outboundFailure } from "../outbound-failure.js";
 
 /** Where and how to reach one Pi-hole for a connection test. */
 export interface ConnectionTarget {
@@ -42,12 +43,7 @@ export async function testPiholeConnection(target: ConnectionTarget): Promise<Co
     await call("DELETE", { "x-ftl-sid": sid }).catch(() => undefined);
     return { outcome: "ok" };
   } catch (error) {
-    if (!(error instanceof OutboundError) || error.kind === "unreachable") return { outcome: "unreachable" };
-    const fingerprint = error.fingerprint ?? "";
-    // A stored pin that no longer matches is a changed certificate; a pin the owner just chose
-    // that doesn't match means the certificate changed since they saw it: show the new one.
-    if (error.kind === "pin_mismatch" && target.pinIsStored) return { outcome: "certificate_changed", fingerprint };
-    return { outcome: "untrusted_certificate", fingerprint };
+    return outboundFailure(error, target.pinIsStored);
   }
 }
 

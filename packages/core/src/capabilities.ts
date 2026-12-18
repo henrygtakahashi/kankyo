@@ -8,8 +8,11 @@ import type { AppKey } from "./instances.js";
  * schema, and the Default Widget a new Instance gets. Widgets store only the keys.
  */
 
-/** What kind of value a Data point holds; it decides which Displays can show it. */
-export type ValueKind = "count" | "percent" | "duration" | "status" | "list";
+/**
+ * What kind of value a Data point holds; it decides which Displays can show it. A `temperature`
+ * is in whole °C; a `throughput` is in bytes per second (drawn in bits per second).
+ */
+export type ValueKind = "count" | "percent" | "duration" | "temperature" | "throughput" | "status" | "list";
 
 /** How a Widget shows a Data point. */
 export type Display = "number" | "status_badge" | "list";
@@ -18,6 +21,8 @@ export const DISPLAYS_FOR_KIND: Record<ValueKind, readonly Display[]> = {
   count: ["number"],
   percent: ["number"],
   duration: ["number"],
+  temperature: ["number"],
+  throughput: ["number"],
   status: ["status_badge"],
   list: ["list"],
 };
@@ -46,6 +51,10 @@ export interface ActionDeclaration {
 export interface IntegrationDeclaration {
   app: AppKey;
   name: string;
+  /** The Credential field's label in the forms, such as "App password". Default "Password". */
+  credentialLabel?: string;
+  /** The name a new Instance gets when the owner leaves it empty; without one, a name is required. */
+  defaultInstanceName?: string;
   /** How often the poller reads its Data points. */
   pollSeconds: number;
   dataPoints: readonly DataPointDeclaration[];
@@ -66,8 +75,14 @@ export interface StatusValue {
   remainingSeconds?: number;
 }
 
+/** One row of a list, such as a disk: what it is and its reading (for a disk, the used percent). */
+export interface ListRow {
+  label: string;
+  value: number;
+}
+
 /** A Data point's value as a Snapshot stores it and the Board returns it. */
-export type DataPointValue = number | StatusValue | readonly string[];
+export type DataPointValue = number | StatusValue | readonly ListRow[];
 
 /** Values read in one poll, keyed by Data point. */
 export type DataPointValues = Record<string, DataPointValue>;
@@ -75,6 +90,8 @@ export type DataPointValues = Record<string, DataPointValue>;
 export const PIHOLE: IntegrationDeclaration = {
   app: "pihole",
   name: "Pi-hole",
+  credentialLabel: "App password",
+  defaultInstanceName: "Pi-hole",
   pollSeconds: 15,
   dataPoints: [
     {
@@ -109,7 +126,50 @@ export const PIHOLE: IntegrationDeclaration = {
   },
 };
 
-const INTEGRATIONS: Record<AppKey, IntegrationDeclaration> = { pihole: PIHOLE };
+/**
+ * Host: the homelab machine itself, read from Prometheus node_exporter on it (ADR-0016). Read-only:
+ * no Actions. No default name: the owner names the machine, so its Widget never reads "Host, Host".
+ */
+export const HOST: IntegrationDeclaration = {
+  app: "host",
+  name: "Host",
+  credentialLabel: "Password",
+  pollSeconds: 15,
+  dataPoints: [
+    // CPU and network are averages over the last poll interval, from two readings.
+    { key: "cpu_busy", label: "CPU", kind: "percent", unit: "%" },
+    { key: "memory_used", label: "Memory", kind: "percent", unit: "%" },
+    // One row per real filesystem: its mount point and how full it is.
+    { key: "disks", label: "Disks", kind: "list" },
+    // The CPU package's, never another sensor.
+    { key: "temperature", label: "Temperature", kind: "temperature", unit: "°C" },
+    { key: "network_in", label: "Network in", kind: "throughput" },
+    { key: "network_out", label: "Network out", kind: "throughput" },
+    { key: "uptime", label: "Uptime", kind: "duration" },
+  ],
+  actions: [],
+  defaultWidget: {
+    title: "Host",
+    // Provisional: the Host Widget's size and arrangement are designed in slice 2, ticket 04.
+    w: 4,
+    h: 2,
+    dataPoints: [
+      { key: "cpu_busy", display: "number" },
+      { key: "memory_used", display: "number" },
+      { key: "disks", display: "list" },
+      { key: "temperature", display: "number" },
+      { key: "network_in", display: "number" },
+      { key: "network_out", display: "number" },
+      { key: "uptime", display: "number" },
+    ],
+    actions: [],
+  },
+};
+
+const INTEGRATIONS: Record<AppKey, IntegrationDeclaration> = { pihole: PIHOLE, host: HOST };
+
+/** The Credential field's label for an App: "App password" for Pi-hole, "Password" for Host. */
+export const credentialLabelFor = (app: AppKey): string => INTEGRATIONS[app].credentialLabel ?? "Password";
 
 /** The declaration of the Integration for an App. */
 export const integrationFor = (app: AppKey): IntegrationDeclaration => INTEGRATIONS[app];

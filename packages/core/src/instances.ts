@@ -5,7 +5,10 @@ import { z } from "zod";
  * The Apps Kankyō has an Integration for, and the Instance contract shared by the server and the
  * web app. Ticket 08 adds each Integration's Capability declaration (ADR-0011).
  */
-export const APPS = [{ app: "pihole", name: "Pi-hole" }] as const;
+export const APPS = [
+  { app: "pihole", name: "Pi-hole" },
+  { app: "host", name: "Host" },
+] as const;
 export type AppKey = (typeof APPS)[number]["app"];
 export const appKeySchema = z.enum(APPS.map((a) => a.app) as [AppKey, ...AppKey[]]);
 export const appName = (app: AppKey): string => APPS.find((a) => a.app === app)!.name;
@@ -59,7 +62,10 @@ export const connectionTestRequestSchema = z.object({
 });
 
 export const createInstanceRequestSchema = connectionTestRequestSchema.extend({
-  /** Defaults to the App's name when empty or left out. */
+  /**
+   * Defaults to the App's `defaultInstanceName` when empty or left out; an App without one (Host)
+   * needs a name, so its Widget never reads "Host, Host".
+   */
   name: nameSchema.optional(),
   /** Save even though the Instance is unreachable now; it starts down. */
   saveAnyway: z.boolean().optional(),
@@ -88,7 +94,11 @@ export type ConnectionOutcome =
   /** A certificate nothing vouches for: the owner may trust (pin) this fingerprint. */
   | { outcome: "untrusted_certificate"; fingerprint: string }
   /** The pinned certificate was replaced by this one (ADR-0009). */
-  | { outcome: "certificate_changed"; fingerprint: string };
+  | { outcome: "certificate_changed"; fingerprint: string }
+  /** Something answered at the URL, but not as this App (an HTML page, no metrics). */
+  | { outcome: "unexpected_response" }
+  /** The App answered without asking for the Credential: its protection isn't on (Host's web config). */
+  | { outcome: "no_authentication" };
 
 export type ConnectionResult = ConnectionOutcome["outcome"];
 
@@ -113,4 +123,7 @@ export type InstanceError =
   | "credential_rejected"
   | "unreachable"
   | "untrusted_certificate"
-  | "certificate_changed";
+  | "certificate_changed"
+  | "unexpected_response"
+  | "no_authentication"
+  | "name_required";

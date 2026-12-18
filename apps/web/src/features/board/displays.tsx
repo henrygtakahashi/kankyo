@@ -34,14 +34,22 @@ export function Reading({ label, wide, children }: { label: string; wide?: boole
 }
 
 /**
- * A number in mono at reading size, with its unit smaller and muted. A non-breaking space comes
- * before every unit, "%" included ("8,5 %"): drawn and spoken, and the unit never wraps away.
+ * A number in mono at reading size, with its unit smaller and muted. A narrow non-breaking space
+ * (U+202F) comes before every unit, "%" included ("8,5 %"): drawn and spoken, and the unit never
+ * wraps away.
  */
 export function ReadingValue({ unit, children }: { unit?: string | undefined; children: React.ReactNode }) {
   return (
     <span className="font-mono text-reading leading-[1.1] font-[450] tracking-[-0.03em] tabular-nums slashed-zero group-data-[stale=true]/readings:text-muted">
       {children}
-      {unit ? <span className="text-[0.6em] tracking-normal text-muted">{`\u00a0${unit}`}</span> : null}
+      {unit ? (
+        <>
+          {/* At the number's size but in the sans face, where it is narrow: a mono font draws
+              even this space a full character wide, and at the unit's size it all but vanishes. */}
+          <span className="font-sans">{"\u202f"}</span>
+          <span className="text-[0.6em] tracking-normal text-muted">{unit}</span>
+        </>
+      ) : null}
     </span>
   );
 }

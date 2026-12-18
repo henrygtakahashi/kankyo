@@ -197,7 +197,7 @@ describe("a Widget drawn from its Data points' Displays", () => {
     expect(scaleOf(cpu!)).toBeUndefined();
   });
 
-  it("puts a non-breaking space before every unit, drawn and spoken, so the unit never wraps away", () => {
+  it("puts a narrow non-breaking space before every unit, drawn and spoken, so the unit never wraps away", () => {
     const units = show(
       holding([
         { key: "load", label: "Load", kind: "percent", unit: "%", display: "number", value: 8.5 },
@@ -206,8 +206,8 @@ describe("a Widget drawn from its Data points' Displays", () => {
     );
     const [load, rate] = units.getAllByRole("definition");
     // Numbers follow the browser's locale: 8.5 or 8,5.
-    expect(load!.textContent).toMatch(/^8[.,]5\u00a0%$/);
-    expect(rate!.textContent).toBe("12\u00a0req/s");
+    expect(load!.textContent).toMatch(/^8[.,]5\u202f%$/);
+    expect(rate!.textContent).toBe("12\u202freq/s");
   });
 
   it("has no Actions row of its own: that part belongs to the App", () => {

@@ -21,6 +21,8 @@ export interface Firefox {
   clickNamed(role: "button" | "radio" | "textbox", name: string): Promise<void>;
   /** CSP violations seen since the last call. */
   violations(): Promise<string[]>;
+  /** A PNG of the viewport, or of this part of the page (CSS pixels from the page's top left). */
+  screenshot(clip?: { x: number; y: number; width: number; height: number }): Promise<Buffer>;
   close(): void;
 }
 
@@ -198,6 +200,14 @@ export async function launchFirefox(
       await sleep(200);
       const fromPage = await js<string[]>("window.__cspViolations.splice(0)");
       return [...fromPage, ...consoleViolations.splice(0)];
+    },
+    screenshot: async (clip) => {
+      const { data } = await send<{ data: string }>("browsingContext.captureScreenshot", {
+        context,
+        origin: clip ? "document" : "viewport",
+        ...(clip ? { clip: { type: "box", ...clip } } : {}),
+      });
+      return Buffer.from(data, "base64");
     },
     close: () => {
       socket.close();

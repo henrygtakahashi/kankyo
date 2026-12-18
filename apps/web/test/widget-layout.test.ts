@@ -99,7 +99,7 @@ describe.each([
     const firefox = await launchFirefox(width, height);
     try {
       await firefox.go(page);
-      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 10");
+      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 13");
       measured = await firefox.js<Measured>(measure);
     } finally {
       firefox.close();
@@ -168,7 +168,7 @@ describe.each([
     const firefox = await launchFirefox(width, height);
     try {
       await firefox.go(page);
-      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 10");
+      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 13");
       measured = await firefox.js<Measured>(measure);
     } finally {
       firefox.close();
@@ -205,7 +205,7 @@ describe("the age fill when a new Snapshot arrives", () => {
     const firefox = await launchFirefox(1440, 900, { reducedMotion: false });
     try {
       await firefox.go(page);
-      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 10");
+      await firefox.waitFor("document.body.hasAttribute('data-ready') && document.querySelectorAll('article').length === 13");
       const widths = await firefox.js<{ before: number; after: number }>(`(async () => {
         const fill = () => document.querySelector("article").querySelector("time").parentElement.previousElementSibling.firstElementChild;
         const before = fill().getBoundingClientRect().width;

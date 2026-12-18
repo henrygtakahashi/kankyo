@@ -29,7 +29,8 @@ const base: PiholeWidgetView = {
   placeholders: [],
 };
 
-const states: [string, Partial<PiholeWidgetView>][] = [
+/** Each state's view, and whether its Widget offers Pause and Resume. */
+const states: [string, Partial<PiholeWidgetView>, { actions?: boolean }?][] = [
   ["ok", {}],
   ["down", { status: "down", takenAt: FOUR_MIN_AGO }],
   ["invalid password", { status: "auth_error", takenAt: FOUR_MIN_AGO }],
@@ -48,6 +49,13 @@ const states: [string, Partial<PiholeWidgetView>][] = [
       ],
     },
   ],
+  ["actions on", { actionsEnabled: true }, { actions: true }],
+  [
+    "paused",
+    { actionsEnabled: true, snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "paused", remainingSeconds: 412 } } },
+    { actions: true },
+  ],
+  ["disabled", { snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "disabled" } } }],
 ];
 
 declare global {
@@ -64,7 +72,7 @@ function States() {
     <Board
       statuses={states.map(([, v]) => v.status ?? "ok")}
       asOf={NOW}
-      widgets={states.map(([title, v], i) => ({
+      widgets={states.map(([title, v, options], i) => ({
         key: title,
         placement: { x: 0, y: i * 2, w: 4, h: 2 },
         node: (
@@ -72,6 +80,7 @@ function States() {
             view={{ ...base, ...(title === "ok" ? { takenAt: okTakenAt } : {}), ...v, title }}
             now={NOW}
             onRemove={() => undefined}
+            {...(options?.actions ? { onPause: () => undefined, onResume: () => undefined } : {})}
           />
         ),
       }))}

@@ -46,8 +46,8 @@ function sampleWidgets(now: number): { key: string; placement: { x: number; y: n
         takenAt: fresh(now, 30, 7_000),
         pollSeconds: 30,
         readings: [
-          { label: "Folders up to date", value: "3", unit: "/3" },
-          { label: "Devices connected", value: "2", unit: "/3" },
+          { label: "Folders up to date", value: "3", of: "3" },
+          { label: "Devices connected", value: "2", of: "3" },
         ],
       },
     },

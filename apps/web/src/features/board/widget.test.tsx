@@ -164,7 +164,17 @@ describe("a Widget drawn from its Data points' Displays", () => {
         { key: "load", label: "Load", kind: "percent", unit: "%", display: "number", value: 31 },
         { key: "state", label: "State", kind: "status", display: "status_badge", value: { value: "disabled" } },
         { key: "jobs", label: "Jobs", kind: "count", display: "number", value: 1204 },
-        { key: "names", label: "Names", kind: "list", display: "list", value: ["alpha", "beta"] },
+        {
+          key: "disks",
+          label: "Names",
+          kind: "list",
+          unit: "%",
+          display: "list",
+          value: [
+            { label: "/", value: 62 },
+            { label: "/srv/data", value: 41.5 },
+          ],
+        },
       ]),
     );
     expect(mixed.getAllByRole("term").map((t) => t.textContent)).toEqual(["Load", "State", "Jobs", "Names"]);
@@ -173,7 +183,11 @@ describe("a Widget drawn from its Data points' Displays", () => {
     expect(load!.textContent).toMatch(/^31[.,]0\s?%$/);
     expect(state!.textContent).toBe("disabled");
     expect(jobs!.textContent).toBe(new Intl.NumberFormat().format(1204));
-    expect(within(names!).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["alpha", "beta"]);
+    // Each row: its label, then its value with the unit after a narrow no-break space.
+    const rows = within(names!).getAllByRole("listitem").map((i) => i.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/^\/ 62[.,]0\u202f%$/);
+    expect(rows[1]).toMatch(/^\/srv\/data 41[.,]5\u202f%$/);
   });
 
   it("gives every percent reading its 0 to 100 scale, whatever the App", () => {

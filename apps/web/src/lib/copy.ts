@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH } from "@kankyo/core";
+import { PASSWORD_MIN_LENGTH, type AppKey } from "@kankyo/core";
 
 /**
  * Every interface string, in one place so it can be translated later. Voice: terse and factual,
@@ -100,10 +100,17 @@ export const copy = {
     urlLabel: "URL",
     urlHint: "Its address on your network, such as http://192.168.1.2 or https://pihole.home.arpa.",
     urlInvalid: "Use an address that starts with http:// or https://, with no user name in it.",
-    passwordLabel: "App password",
-    passwordHint: "In Pi-hole: Settings, Web interface / API, Configure app password. Kankyō encrypts it and never shows it again.",
+    /** The Credential field's label comes from the App's declaration ("App password", "Password"). */
+    passwordHint: {
+      pihole: "In Pi-hole: Settings, Web interface / API, Configure app password. Kankyō encrypts it and never shows it again.",
+      host: "The password for the user kankyo in node_exporter’s web config (docs/deployment.md). Kankyō encrypts it and never shows it again.",
+    } satisfies Record<AppKey, string>,
     nameLabel: "Name",
+    /** For an App with a default name, and for one the owner must name. */
     nameHint: "How it appears on the Board. Leave empty to use the App’s name.",
+    nameHintRequired: "How it appears on the Board, such as the machine’s name.",
+    namePlaceholder: "server",
+    nameRequired: "Give it a name, such as the machine’s name.",
     test: "Test connection",
     testing: "Testing…",
     save: "Save Instance",
@@ -122,12 +129,12 @@ export const copy = {
     certificateTrusted: "Trusted",
     certificatePresented: "Presented now",
     connection: "Connection",
-    replaceTitle: "Replace the app password",
+    replaceTitle: { pihole: "Replace the app password", host: "Replace the password" } satisfies Record<AppKey, string>,
     replaceHint: "Kankyō tests the new one before it replaces the saved one.",
-    newPasswordLabel: "New app password",
+    newPasswordLabel: { pihole: "New app password", host: "New password" } satisfies Record<AppKey, string>,
     replace: "Replace password",
     replaceAnyway: "Replace anyway",
-    replaced: "App password replaced.",
+    replaced: { pihole: "App password replaced.", host: "Password replaced." } satisfies Record<AppKey, string>,
     renameTitle: "Name",
     rename: "Rename",
     renamed: "Renamed.",
@@ -137,10 +144,16 @@ export const copy = {
     actionsOn: "Actions are allowed.",
     actionsOff: "Actions are off.",
     deleteTitle: "Delete",
-    deleteHint: "Removes the Instance and its saved app password from Kankyō. Pi-hole itself is not changed.",
+    deleteHint: {
+      pihole: "Removes the Instance and its saved app password from Kankyō. Pi-hole itself is not changed.",
+      host: "Removes the Instance and its saved password from Kankyō. node_exporter itself is not changed.",
+    } satisfies Record<AppKey, string>,
     delete: "Delete Instance",
     deleteConfirmTitle: (name: string) => `Delete ${name}?`,
-    deleteConfirmBody: "Its saved app password is deleted with it. This can’t be undone.",
+    deleteConfirmBody: {
+      pihole: "Its saved app password is deleted with it. This can’t be undone.",
+      host: "Its saved password is deleted with it. This can’t be undone.",
+    } satisfies Record<AppKey, string>,
     cancel: "Cancel",
     deleting: "Deleting…",
     deleteFailed: "Couldn’t delete it. Try again.",
@@ -154,12 +167,28 @@ export const copy = {
       unreachable: "unreachable",
       untrusted_certificate: "certificate not trusted",
       certificate_changed: "certificate changed",
+      unexpected_response: "unexpected answer",
+      no_authentication: "no password asked",
     },
     /** A test's outcome as a sentence, with what to do next. */
     outcome: {
-      ok: "Connected. The app password works.",
-      credential_rejected: (app: string) => `${app} rejected the app password. Check it, or create a new one in ${app}.`,
-      unreachable: (app: string) => `No answer. Check the URL and that ${app} is running. You can save it anyway; it starts down.`,
+      ok: { pihole: "Connected. The app password works.", host: "Connected. The password works." } satisfies Record<AppKey, string>,
+      credential_rejected: {
+        pihole: "Pi-hole rejected the app password. Check it, or create a new one in Pi-hole.",
+        host: "node_exporter rejected the password. Check it against the hash in its web config.",
+      } satisfies Record<AppKey, string>,
+      unreachable: {
+        pihole: "No answer. Check the URL and that Pi-hole is running. You can save it anyway; it starts down.",
+        host: "No answer. Check the URL, that node_exporter is running and that the firewall lets Kankyō in. You can save it anyway; it starts down.",
+      } satisfies Record<AppKey, string>,
+      unexpected_response: {
+        pihole: "Something answered, but not as Pi-hole. Check the URL.",
+        host: "Something answered, but not as Host. Check the URL and its port, 9100.",
+      } satisfies Record<AppKey, string>,
+      no_authentication: {
+        pihole: "Pi-hole answered without asking for a password. Set one in Pi-hole first.",
+        host: "node_exporter answered without asking for a password, so its web config isn’t loaded. Load it first, as docs/deployment.md shows.",
+      } satisfies Record<AppKey, string>,
       untrusted_certificate:
         "No certificate authority vouches for this certificate. Trust it only if this fingerprint matches the one on the server.",
       certificate_changed:

@@ -11,6 +11,8 @@ async function refusalOf(res: Response): Promise<Refusal | undefined> {
   switch (body.error) {
     case "credential_rejected":
     case "unreachable":
+    case "unexpected_response":
+    case "no_authentication":
       return { outcome: body.error };
     case "untrusted_certificate":
     case "certificate_changed":

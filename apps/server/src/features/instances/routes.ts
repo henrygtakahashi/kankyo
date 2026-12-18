@@ -1,5 +1,4 @@
 import {
-  appName,
   connectionTestRequestSchema,
   createInstanceRequestSchema,
   replaceCredentialRequestSchema,
@@ -30,12 +29,20 @@ const pinFor = (url: string, fingerprint: string | undefined | null) =>
 
 /**
  * The answer when a connection test stops a save: a rejected Credential blocks it (422), the
- * rest can be resolved by the owner (409): "Save anyway", or trusting the shown certificate.
+ * rest are about the Instance itself (409). Only "unreachable" can be saved anyway, and a
+ * certificate can be trusted; an App answering without its protection, or something that isn't
+ * the App at all, must be fixed on the server first.
  */
 function refusal(c: Context, outcome: Exclude<ConnectionOutcome, { outcome: "ok" }>) {
-  if (outcome.outcome === "credential_rejected") return c.json(apiError("credential_rejected"), 422);
-  if (outcome.outcome === "unreachable") return c.json(apiError("unreachable"), 409);
-  return c.json({ ...apiError(outcome.outcome), fingerprint: outcome.fingerprint }, 409);
+  switch (outcome.outcome) {
+    case "credential_rejected":
+      return c.json(apiError("credential_rejected"), 422);
+    case "untrusted_certificate":
+    case "certificate_changed":
+      return c.json({ ...apiError(outcome.outcome), fingerprint: outcome.fingerprint }, 409);
+    default:
+      return c.json(apiError(outcome.outcome), 409);
+  }
 }
 
 /** Instances: add with a connection test, re-test, replace the Credential, trust a certificate, rename, the Actions switch, delete. */
@@ -53,6 +60,9 @@ export function instanceRoutes(ctx: InstancesContext) {
     })
     .post("/", validJson(createInstanceRequestSchema), async (c) => {
       const { app, url, password, trustFingerprint, name, saveAnyway } = c.req.valid("json");
+      // An App without a default name (Host) must be named, before anything is sent to it.
+      const instanceName = name || ctx.integrationFor(app).defaultInstanceName;
+      if (!instanceName) return c.json(apiError("name_required"), 400);
       const pin = pinFor(url, trustFingerprint);
       const outcome = await test(app, url, password, pin, false);
       const savable = outcome.outcome === "ok" || (outcome.outcome === "unreachable" && saveAnyway === true);
@@ -60,7 +70,7 @@ export function instanceRoutes(ctx: InstancesContext) {
         ctx.logger.info("instance: not saved", { app, result: outcome.outcome });
         return refusal(c, outcome);
       }
-      const instance = insertInstance(ctx, { app, name: name || appName(app), url, pin, password, result: outcome.outcome });
+      const instance = insertInstance(ctx, { app, name: instanceName, url, pin, password, result: outcome.outcome });
       ctx.logger.info("instance: saved", { instanceId: instance.id, app, result: outcome.outcome });
       ctx.instanceEvents.saved(instance.id);
       return c.json(instance, 201);

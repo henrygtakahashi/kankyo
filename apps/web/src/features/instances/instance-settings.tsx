@@ -1,4 +1,4 @@
-import { appName, type ConnectionOutcome, type InstanceStatus, type InstanceView } from "@kankyo/core";
+import { appName, integrationFor, type ConnectionOutcome, type InstanceStatus, type InstanceView } from "@kankyo/core";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertDialog,
@@ -84,7 +84,8 @@ export function InstanceSettings({
       <Connection instance={instance} port={port} onChange={setInstance} testNow={reviewCertificate} />
       <ReplaceCredential instance={instance} port={port} onChange={setInstance} />
       <Rename instance={instance} port={port} onChange={setInstance} />
-      <ActionsSwitch instance={instance} port={port} onChange={setInstance} />
+      {/* Only for an App that declares Actions: Host has none, so no switch and no hint. */}
+      {integrationFor(instance.app).actions.length > 0 ? <ActionsSwitch instance={instance} port={port} onChange={setInstance} /> : null}
       <Delete instance={instance} port={port} onDeleted={onDeleted} />
     </div>
   );
@@ -196,10 +197,10 @@ function ReplaceCredential({ instance, port, onChange }: PartProps) {
 
   const unreachable = typeof result === "object" && result.refused.outcome === "unreachable";
   return (
-    <Section title={copy.instances.replaceTitle}>
+    <Section title={copy.instances.replaceTitle[instance.app]}>
       <form className="grid gap-4" onSubmit={(e) => void replace(e)} noValidate>
         <Field
-          label={copy.instances.newPasswordLabel}
+          label={copy.instances.newPasswordLabel[instance.app]}
           hint={copy.instances.replaceHint}
           type="password"
           name="new-app-password"
@@ -222,7 +223,7 @@ function ReplaceCredential({ instance, port, onChange }: PartProps) {
           </Button>
           <Said tone={result === "replaced" || result === undefined ? "ink" : "danger"}>
           {result === "replaced"
-            ? copy.instances.replaced
+            ? copy.instances.replaced[instance.app]
             : result === "failed"
               ? copy.instances.failed
               : result
@@ -360,7 +361,7 @@ function Delete({ instance, port, onDeleted }: Omit<PartProps, "onChange"> & { o
 
   return (
     <Section title={copy.instances.deleteTitle}>
-      <p className="text-label text-pretty text-muted">{copy.instances.deleteHint}</p>
+      <p className="text-label text-pretty text-muted">{copy.instances.deleteHint[instance.app]}</p>
       <AlertDialog
         open={open}
         onOpenChange={(next) => {
@@ -371,7 +372,7 @@ function Delete({ instance, port, onDeleted }: Omit<PartProps, "onChange"> & { o
         <AlertDialogTrigger render={<Button variant="danger" className="justify-self-start" />}>{copy.instances.delete}</AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogTitle>{copy.instances.deleteConfirmTitle(instance.name)}</AlertDialogTitle>
-          <AlertDialogDescription>{copy.instances.deleteConfirmBody}</AlertDialogDescription>
+          <AlertDialogDescription>{copy.instances.deleteConfirmBody[instance.app]}</AlertDialogDescription>
           <Said tone="danger">{failed ? copy.instances.deleteFailed : null}</Said>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="quiet" />}>{copy.instances.cancel}</AlertDialogClose>

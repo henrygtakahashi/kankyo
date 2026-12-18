@@ -1,5 +1,5 @@
-import { APPS, appName, instanceUrlSchema, type AppKey, type ConnectionOutcome, type InstanceView } from "@kankyo/core";
-import { useId, useState, type FormEvent } from "react";
+import { APPS, credentialLabelFor, instanceUrlSchema, integrationFor, type AppKey, type ConnectionOutcome, type InstanceView } from "@kankyo/core";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -22,6 +22,10 @@ export function AddInstanceForm({ port, onSaved }: { port: AddInstancePort; onSa
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [urlError, setUrlError] = useState<string>();
+  const [nameError, setNameError] = useState<string>();
+  const nameField = useRef<HTMLInputElement>(null);
+  // An App without a default name (Host) must be named, so its Widget never reads "Host, Host".
+  const defaultName = integrationFor(app).defaultInstanceName;
   const [trusted, setTrusted] = useState<string>();
   const [outcome, setOutcome] = useState<ConnectionOutcome>();
   const [busy, setBusy] = useState<"test" | "save">();
@@ -66,6 +70,11 @@ export function AddInstanceForm({ port, onSaved }: { port: AddInstancePort; onSa
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!canSave) return;
+    if (!defaultName && name.trim() === "") {
+      setNameError(copy.instances.nameRequired);
+      nameField.current?.focus();
+      return;
+    }
     setBusy("save");
     const result = await port.create({ ...draft(), name: name.trim(), saveAnyway: outcome?.outcome === "unreachable" });
     setBusy(undefined);
@@ -116,8 +125,8 @@ export function AddInstanceForm({ port, onSaved }: { port: AddInstancePort; onSa
         autoFocus
       />
       <Field
-        label={copy.instances.passwordLabel}
-        hint={copy.instances.passwordHint}
+        label={credentialLabelFor(app)}
+        hint={copy.instances.passwordHint[app]}
         type="password"
         name="app-password"
         autoComplete="off"
@@ -127,13 +136,19 @@ export function AddInstanceForm({ port, onSaved }: { port: AddInstancePort; onSa
       />
       <Field
         label={copy.instances.nameLabel}
-        hint={copy.instances.nameHint}
+        hint={defaultName ? copy.instances.nameHint : copy.instances.nameHintRequired}
+        error={nameError}
+        ref={nameField}
         name="name"
         autoComplete="off"
-        placeholder={appName(app)}
+        placeholder={defaultName ?? copy.instances.namePlaceholder}
         maxLength={64}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setNameError(undefined);
+          setName(e.target.value);
+        }}
+        required={!defaultName}
       />
       <div className="mt-1 grid grid-cols-2 gap-3">
         <Button

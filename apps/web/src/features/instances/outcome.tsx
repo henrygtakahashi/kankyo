@@ -1,5 +1,4 @@
 import type { AppKey, ConnectionOutcome, ConnectionResult } from "@kankyo/core";
-import { appName } from "@kankyo/core";
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,6 +11,9 @@ const SHAPE: Record<ConnectionResult, GlyphShape> = {
   unreachable: "crossed-square",
   untrusted_certificate: "triangle",
   certificate_changed: "triangle",
+  // Both need the owner to fix the server first; nothing here is merely down.
+  unexpected_response: "triangle",
+  no_authentication: "triangle",
 };
 
 /** A test result as a glyph and a word, never by colour alone (DESIGN.md). */
@@ -33,19 +35,13 @@ export function ResultMark({ result, className }: { result: ConnectionResult; cl
 
 /** A test result as a sentence that says what to do next. */
 export function outcomeSentence(app: AppKey, result: ConnectionResult): string {
-  const name = appName(app);
   const sentences = copy.instances.outcome;
   switch (result) {
-    case "ok":
-      return sentences.ok;
-    case "credential_rejected":
-      return sentences.credential_rejected(name);
-    case "unreachable":
-      return sentences.unreachable(name);
     case "untrusted_certificate":
-      return sentences.untrusted_certificate;
     case "certificate_changed":
-      return sentences.certificate_changed;
+      return sentences[result];
+    default:
+      return sentences[result][app];
   }
 }
 

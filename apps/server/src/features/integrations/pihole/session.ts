@@ -1,25 +1,11 @@
-import type { ActionError, DataPointValues, StatusValue } from "@kankyo/core";
+import type { StatusValue } from "@kankyo/core";
 import { z } from "zod";
 import { OutboundError, outbound } from "../../../shared/http/outbound.js";
+import type { ActionOutcome, IntegrationSession, ReadResult, SessionTarget } from "../session.js";
 import { PIHOLE_ACTIONS } from "./actions.js";
 
 /** Where one Pi-hole is and how to log in, read fresh for every call. */
-export interface PiholeTarget {
-  url: string;
-  /** The decrypted app password; asked for only when a login is needed. */
-  password: () => string;
-  pin: string | null;
-  timeoutMs: number;
-}
-
-/** What one read found. `down` covers no answer, a timeout and a pinned certificate that changed. */
-export type ReadResult =
-  | { status: "ok"; values: DataPointValues }
-  | { status: "down"; detail?: "certificate_changed" }
-  | { status: "auth_error" };
-
-/** How one Action went. The error is a fixed code: never Pi-hole's own words. */
-export type ActionOutcome = { result: "ok" } | { result: "error"; error: ActionError };
+export type PiholeTarget = SessionTarget;
 
 const loginSchema = z.object({ session: z.object({ valid: z.boolean(), sid: z.string().nullable() }) });
 const blockingSchema = z.object({ blocking: z.string(), timer: z.number().nullable().optional() });
@@ -34,7 +20,7 @@ class NoAnswer extends Error {}
  * 401, or a login refused, means the Credential is rejected. The SID only ever travels in the
  * X-FTL-SID header, and is never logged or returned.
  */
-export class PiholeSession {
+export class PiholeSession implements IntegrationSession {
   #sid: string | undefined;
   #target: PiholeTarget | undefined;
 

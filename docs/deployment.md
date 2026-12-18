@@ -31,7 +31,7 @@ Nobody else may reach Kankyō. There is no sign-up or invitation. The setup endp
 
 ## Container
 
-One container, built on the homelab from this repository with the `Dockerfile` and `compose.yaml` at its root. Nothing is built in the cloud and nothing is pulled from a registry except the Node base image.
+One container, built on the homelab from this repository with the `Dockerfile` and `compose.yaml` at its root. Nothing is built in the cloud, and nothing is pulled from a registry except the Node base image and, for Host, node_exporter ("Pinned images" below).
 
 - **Joins the external Docker network `proxy` and publishes no port.** Caddy reaches it as `http://kankyo:3000`.
 - **Hardened (ADR-0010):**
@@ -118,34 +118,130 @@ The test's Firefox starts with a fresh profile, so `KANKYO_CONTAINER_CA` names C
 
 If the owner isn't named `owner`, add `KANKYO_CONTAINER_USERNAME=<name>`. The URL must be the container's `KANKYO_ORIGIN`. The password is typed for this one command and never saved. Without `KANKYO_CONTAINER_URL` the test is skipped.
 
-### The base image, and keeping it current
+### Pinned images, and keeping them current
 
-The `Dockerfile` pins Node by version **and** by the digest of its multi-architecture index:
+Two images are pulled from a registry, both pinned by version **and** by the digest of their multi-architecture index:
 
-```
-ARG NODE_IMAGE=docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f…
-```
+- **Node, the base image**, in the `Dockerfile`:
+  ```
+  ARG NODE_IMAGE=docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f…
+  ```
+- **node_exporter**, Host's data source (ADR-0016), in `compose.yaml`:
+  ```
+  image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12…
+  ```
 
-A tag alone can move, but a digest can't: the same `Dockerfile` always builds on the same base.
+A tag alone can move, but a digest can't: the same files always run the same images. It also means security fixes are never automatic: the digests are bumped by hand.
 
-**When to update it:**
+**When to update them:**
 - **A Node security release for the 24 line.** These are announced on nodejs.org's blog, under "Vulnerabilities".
 - **A Debian security update for bookworm** that affects a package in the slim image. The Docker Official Images rebuild the same tag, which gives it a new digest.
+- **A node_exporter release** (github.com/prometheus/node_exporter, Releases), and **a Go security release** (go.dev, "Release History", and the golang-announce list): node_exporter's exposed surface is Go's HTTP and TLS stack, and a Go fix reaches it only in a new node_exporter release.
 - **Otherwise, about once a month,** so updates stay small.
 - **A move to a new Node major** (such as 26) is a code change, not a routine update: it goes through a ticket, with the full tests.
 
-**How:**
-1. Find the newest `24.x.y-bookworm-slim` tag on the image's page (hub.docker.com, library `node`).
-2. Get its index digest, which works for amd64 and arm64 alike. With `skopeo`:
+**Monthly checklist (one routine for both images):**
+1. Find the newest tags: `24.x.y-bookworm-slim` on the Node image's page (hub.docker.com, library `node`), and `v1.x.y` on node_exporter's releases page (the image is `quay.io/prometheus/node-exporter`).
+2. Get each tag's index digest, which works for amd64 and arm64 alike. With `skopeo`:
    ```sh
    skopeo inspect --raw docker://docker.io/library/node:24.x.y-bookworm-slim | sha256sum
+   skopeo inspect --raw docker://quay.io/prometheus/node-exporter:v1.x.y | sha256sum
    ```
-   Or with Docker: `docker buildx imagetools inspect node:24.x.y-bookworm-slim` and read the `Digest:` at the top.
-3. Put the new tag and digest in the `NODE_IMAGE` line of the `Dockerfile`.
-4. On a development machine, run the full checks with the same Node version (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
-5. Build the image, and on the homelab run `docker compose up -d --build`.
-6. Run the CSP check against the container, and sign in.
-7. Commit the `Dockerfile` change on its own, saying which version and why (for example "Node 24.x.y: security release").
+   Or with Docker: `docker buildx imagetools inspect <image>:<tag>` and read the `Digest:` at the top.
+3. Put the new tag and digest in the `NODE_IMAGE` line of the `Dockerfile` and the `image:` line of `node-exporter` in `compose.yaml`.
+4. For a Node bump, on a development machine, run the full checks with the same Node version (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
+5. On the homelab: `docker compose --profile host up -d --build`.
+6. Run the CSP check against the container and sign in. For a node_exporter bump, run the Host checks below and see the Host Widget read again.
+7. Commit each bump on its own, saying which version and why (for example "Node 24.x.y: security release", "node_exporter 1.x.y: Go 1.x.y security fixes").
+
+## Host: node_exporter
+
+Host reads the homelab machine itself from Prometheus node_exporter (ADR-0016), run from `compose.yaml` under the Compose profile `host`, so it starts only when asked for. It listens only on the gateway address of the `proxy` network, never on the LAN, and ufw lets only Kankyō's address reach it. Basic auth is a second layer behind the firewall. The traffic is plain HTTP: it never leaves the machine (ADR-0016).
+
+The service in `compose.yaml` runs with the host's network and PID namespaces and the host's root mounted read-only at `/host` with `rslave` propagation (so a USB disk mounted later shows up), a read-only root filesystem, every capability dropped, `no-new-privileges`, and the image's non-root user `nobody` (65534). Only the collectors Host needs are on: `cpu`, `meminfo`, `filesystem`, `hwmon`, `netdev` and `stat`, with node_exporter's own metrics off and only physical network interfaces reported.
+
+The repository keeps example addresses (`172.20.0.x`). Replace them with your own, as below.
+
+### 1. Find the `proxy` gateway, and give Kankyō a fixed address
+
+```sh
+docker network inspect proxy --format '{{range .IPAM.Config}}{{.Subnet}} gateway {{.Gateway}}{{end}}'
+docker network inspect proxy --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}'
+```
+
+The first line gives the subnet and the gateway, for example `172.20.0.0/16 gateway 172.20.0.1`. node_exporter listens on that gateway, port 9100. The second lists the containers on `proxy` and their addresses.
+
+The firewall rule names Kankyō's address, so it must never change. In `compose.yaml`, uncomment `ipv4_address` under Kankyō's `proxy` network and set an address:
+- inside the subnet, and different from Caddy's;
+- where Docker won't hand it to another container: a high address (such as `172.20.0.250` in a `/16`), or a range kept out of Docker's hands by recreating `proxy` with `--ip-range` (for example `docker network create proxy --subnet 172.20.0.0/16 --ip-range 172.20.0.0/24`, then fixed addresses outside `172.20.0.0/24`).
+
+A fixed address needs `proxy` to have been created with `--subnet`; if the first command shows no subnet, recreate `proxy` with one (detach and reattach its containers).
+
+### 2. Create the web config, outside the repository
+
+1. Generate a long random password in your password manager. You type it into Kankyō once, as Host's password.
+2. Make its bcrypt hash. With `htpasswd` (Debian: `apache2-utils`), which prompts for it, so it stays out of the shell history:
+   ```sh
+   htpasswd -nBC 12 kankyo | cut -d: -f2
+   ```
+   Or with Python: `python3 -c 'import bcrypt, getpass; print(bcrypt.hashpw(getpass.getpass().encode(), bcrypt.gensalt(12)).decode())'`.
+3. Write the web config. The username **must** be `kankyo`, the one Kankyō sends:
+   ```sh
+   sudo install -d -m 0755 /srv/kankyo/node-exporter
+   sudo tee /srv/kankyo/node-exporter/web-config.yml >/dev/null <<'YAML'
+   basic_auth_users:
+     kankyo: <the bcrypt hash, starting with $2y$ or $2b$>
+   YAML
+   sudo chown root:65534 /srv/kankyo/node-exporter/web-config.yml
+   sudo chmod 0640 /srv/kankyo/node-exporter/web-config.yml
+   ```
+   Owner `root`, group `65534` (the image's user, `nobody`), mode `0640`: node_exporter can read it and nothing else in the container can change it. `compose.yaml` mounts it read-only. To keep it elsewhere, set `NODE_EXPORTER_WEB_CONFIG` in `.env`.
+
+The web config holds only a hash, but it stays out of the repository all the same: never copy it into the clone. `.gitignore` ignores any `web-config.yml` in case one slips in.
+
+### 3. Set the listen address and start it
+
+In the `.env` next to `compose.yaml`, set the gateway from step 1:
+
+```sh
+NODE_EXPORTER_LISTEN_ADDRESS=172.20.0.1:9100
+```
+
+Then start Kankyō with its new address and node_exporter:
+
+```sh
+docker compose --profile host up -d --build
+```
+
+From now on, use `--profile host` with every `docker compose up`, or node_exporter is left as it was. After a reboot node_exporter can't bind until Docker has created `proxy`; it exits and is restarted until it can (`restart: unless-stopped`).
+
+### 4. Allow Kankyō, and only Kankyō, through ufw
+
+ufw already denies incoming traffic by default, traffic from containers to the host included. Add one rule, with Kankyō's fixed address and the gateway:
+
+```sh
+sudo ufw allow from 172.20.0.250 to 172.20.0.1 port 9100 proto tcp comment 'Kankyo to node_exporter'
+```
+
+No raw nftables rules: the firewall is managed with ufw alone. Changing Kankyō's address or the gateway means changing this rule too.
+
+### 5. Add Host in Kankyō
+
+In Kankyō, Instances, Add Instance: App Host, URL `http://<gateway>:9100` (for example `http://172.20.0.1:9100`), the password from step 2, and a name for the machine (for example `server`). The connection test refuses to save when node_exporter answers without asking for a password ("no password asked": the web config isn't loaded) or when something else answers at the URL. A timeout usually means the ufw rule is missing or names the wrong address.
+
+### Host checks
+
+Run these after setting Host up, after a server reboot, and after a node_exporter update:
+
+- [ ] **Not on the LAN:** from another device on the LAN, a connection to port 9100 on the server fails (`nc -vz -w 3 <server LAN address> 9100`).
+- [ ] **Not from other containers:** from a container on `proxy` other than Kankyō, a connection to the gateway times out: `docker run --rm --network proxy docker.io/library/busybox wget -qO- -T 3 http://172.20.0.1:9100/metrics` ends with `download timed out`, not `401 Unauthorized`.
+- [ ] **Back after a reboot:** both checks above still fail after a reboot, and node_exporter is listening again once Docker has created `proxy` (`sudo ss -tlnp | grep 9100` shows the gateway address).
+- [ ] **Only the six collectors:** the metrics page has no series outside the families of `cpu`, `meminfo`, `filesystem`, `hwmon`, `netdev` and `stat`, and no `go_*`, `process_*` or `promhttp_*`. From the host, with the password typed at the prompt:
+  ```sh
+  curl -s -u kankyo http://172.20.0.1:9100/metrics | grep -v '^#' | sed 's/[{ ].*//' | sort -u
+  ```
+- [ ] **Only physical interfaces:** `node_network_receive_bytes_total` lists only the physical NICs (for example `eth0` or `enp3s0`), no `lo`, `docker0`, `br-…`, `veth…`, `wg…`.
+- [ ] **Web config permissions:** `stat -c '%U:%g %a' /srv/kankyo/node-exporter/web-config.yml` says `root:65534 640`, and `docker inspect kankyo-node-exporter --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{"\n"}}{{end}}'` shows it mounted with `false` (read-only).
 
 ## Prerequisites outside this repository
 

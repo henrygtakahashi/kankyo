@@ -28,7 +28,50 @@ services:
       - ${KANKYO_DATA_PATH:-/srv/kankyo/data}:/data
       # The master key: excluded from backups (ADR-0007).
       - ${KANKYO_KEYS_PATH:-/srv/kankyo/keys}:/keys
-    networks: [proxy]
+    networks:
+      proxy:
+        # Host's firewall rule names Kankyō's address on proxy, so it must not change
+        # (docs/deployment.md, "Host: node_exporter"). Uncomment and set it once proxy has a
+        # fixed subnet: a high address Docker won't hand to another container.
+        # ipv4_address: 172.20.0.250
+
+  # Host's data source (ADR-0016), opt in: docker compose --profile host up -d
+  # It listens only on the proxy network's gateway; ufw lets only Kankyō's address reach it.
+  node-exporter:
+    profiles: [host]
+    # Pinned by the digest of its multi-architecture index; updated with the monthly checklist.
+    image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
+    container_name: kankyo-node-exporter
+    # It can't bind until Docker has created proxy after a reboot: it is restarted until it can.
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    # The image's own non-root user, nobody (65534), which reads the web config through its group.
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      # The host's root, read-only; rslave so a disk mounted or unmounted later shows up.
+      - /:/host:ro,rslave
+      # Basic auth for the user kankyo; outside the repository, root:65534, mode 0640.
+      - ${NODE_EXPORTER_WEB_CONFIG:-/srv/kankyo/node-exporter/web-config.yml}:/etc/node-exporter/web-config.yml:ro
+    command:
+      - --path.rootfs=/host
+      # The proxy network's gateway: find yours with docker network inspect proxy.
+      - --web.listen-address=${NODE_EXPORTER_LISTEN_ADDRESS:-172.20.0.1:9100}
+      - --web.config.file=/etc/node-exporter/web-config.yml
+      - --web.disable-exporter-metrics
+      # Only the collectors Host's Data points need.
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.hwmon
+      - --collector.netdev
+      - --collector.stat
+      # Physical interfaces only. $$ is a literal $ in Compose.
+      - --collector.netdev.device-exclude=^(lo|docker[0-9]+|br-.+|veth.+|wg.+|tun.+|virbr.+)$$
 
 networks:
   proxy:

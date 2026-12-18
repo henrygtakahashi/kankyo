@@ -120,3 +120,70 @@ describe("adding an Instance", () => {
     expect(port.test).not.toHaveBeenCalled();
   });
 });
+
+describe("adding a Host Instance", () => {
+  async function chooseHost(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("radio", { name: "Host" }));
+    await user.type(screen.getByRole("textbox", { name: "URL" }), "http://172.20.0.1:9100");
+    await user.type(screen.getByLabelText("Password"), "the node_exporter password");
+  }
+
+  it("asks for a Password and a name of its own, with server as the example", async () => {
+    const { user } = setup([]);
+    await user.click(screen.getByRole("radio", { name: "Host" }));
+
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    expect(screen.queryByLabelText("App password")).toBeNull();
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(name).toHaveProperty("placeholder", "server");
+    expect(name).toHaveProperty("required", true);
+  });
+
+  it("won't save without a name, and says so at the field", async () => {
+    const { port, user } = setup([{ outcome: "ok" }]);
+    await chooseHost(user);
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+    await screen.findByText("Connected. The password works.");
+
+    await user.click(save());
+    expect(port.create).not.toHaveBeenCalled();
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(name);
+
+    await user.type(name, "server");
+    await user.click(save());
+    expect(port.create).toHaveBeenCalledWith(expect.objectContaining({ app: "host", name: "server", saveAnyway: false }));
+  });
+
+  it("refuses to save when node_exporter asks for no password, pointing at the deployment guide", async () => {
+    const { user } = setup([{ outcome: "no_authentication" }]);
+    await chooseHost(user);
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+
+    expect(await screen.findByText(/web config isn’t loaded/)).toBeTruthy();
+    expect(status().textContent).toContain("no password asked");
+    expect(status().textContent).toContain("docs/deployment.md");
+    expect(save()).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+  });
+
+  it("refuses to save when something else answers at the URL", async () => {
+    const { user } = setup([{ outcome: "unexpected_response" }]);
+    await chooseHost(user);
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+
+    expect(await screen.findByText(/answered, but not as Host/)).toBeTruthy();
+    expect(save()).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Save anyway" })).toBeNull();
+  });
+
+  it("offers Save anyway only when node_exporter doesn't answer", async () => {
+    const { user } = setup([{ outcome: "unreachable" }]);
+    await chooseHost(user);
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+
+    expect(await screen.findByRole("button", { name: "Save anyway" })).toBeTruthy();
+    expect(status().textContent).toContain("node_exporter");
+  });
+});

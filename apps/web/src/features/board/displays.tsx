@@ -1,4 +1,4 @@
-import type { DeclaredDataPoint, StatusValue } from "@kankyo/core";
+import type { DeclaredDataPoint, ListRow, StatusValue } from "@kankyo/core";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { formatCount, formatPercent, formatRemaining } from "./format";
@@ -137,8 +137,15 @@ export function DataPointReading({ point, stale, ageSeconds }: { point: Declared
       <Reading label={point.label} wide>
         {Array.isArray(value) && value.length > 0 ? (
           <ul className="grid gap-1 text-label">
-            {value.map((item: string) => (
-              <li key={item}>{item}</li>
+            {(value as readonly ListRow[]).map((row) => (
+              // Plain rows for now: the Disks rows and their scales are designed in slice 2, ticket 04.
+              <li key={row.label} className="flex min-w-0 items-baseline justify-between gap-3">
+                <span className="mono min-w-0 truncate text-ink">{row.label}</span>{" "}
+                <span className="mono flex-none tabular-nums slashed-zero">
+                  {formatNumber(point.unit === "%" ? "percent" : "count", row.value)}
+                  {point.unit ? <span className="text-muted">{`\u202f${point.unit}`}</span> : null}
+                </span>
+              </li>
             ))}
           </ul>
         ) : (

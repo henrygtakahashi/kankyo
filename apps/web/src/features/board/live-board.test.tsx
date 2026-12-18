@@ -66,10 +66,10 @@ describe("the Board from the server's response", () => {
     const dns = show(widget({ value: "enabled" }));
     expect(dns.getByText("Basement Pi-hole")).toBeTruthy();
     expect(dns.getAllByRole("term").map((t) => t.textContent)).toEqual(["Blocking", "Total queries, 24 h", "Blocked, 24 h"]);
-    // Numbers follow the browser's locale: 12.4 or 12,4, with a non-breaking space before the unit.
+    // Numbers follow the browser's locale: 12.4 or 12,4, with a narrow non-breaking space before the unit.
     const [blocking, queries, percent] = dns.getAllByRole("definition").map((d) => d.textContent);
     expect([blocking, queries]).toEqual(["enabled", "812"]);
-    expect(percent).toMatch(/^12[.,]4\u00a0%$/);
+    expect(percent).toMatch(/^12[.,]4\u202f%$/);
     expect(screen.getByText(/1 Instance · 1 ok/)).toBeTruthy();
   });
 

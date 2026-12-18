@@ -91,6 +91,8 @@ async function states() {
         await ff.go(url);
         await ff.waitFor("document.body.hasAttribute('data-ready')");
         await ff.js(`(() => { document.documentElement.dataset.theme = ${JSON.stringify(theme)}; return true; })()`);
+        // Buttons ease their colours on hover; let them settle after the theme changes.
+        await sleep(600);
         const titles = await ff.js<string[]>(`[...document.querySelectorAll("article h2")].map((h) => h.textContent)`);
         for (const [i, title] of titles.entries()) {
           const box = await ff.js<{ x: number; y: number; width: number; height: number }>(`(() => {

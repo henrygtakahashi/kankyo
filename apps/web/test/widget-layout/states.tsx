@@ -7,7 +7,9 @@ import "@fontsource-variable/martian-mono";
 import "../../src/index.css";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Board, PiholeWidget, type PiholeWidgetView } from "../../src/features/board";
+import type { BoardWidget } from "@kankyo/core";
+import { Board, PiholeActions, Widget } from "../../src/features/board";
+import { piholeBoardWidget } from "../../src/features/board/testing/pihole-board-widget";
 import { UiProviders } from "../../src/providers";
 
 const NOW = Date.UTC(2026, 11, 5, 12, 0, 0);
@@ -15,47 +17,39 @@ const FOUR_MIN_AGO = NOW - 240_000;
 /** The longest age the words can show: "59 min ago". */
 const LONGEST = NOW - 59 * 60_000 - 30_000;
 
-const base: PiholeWidgetView = {
-  title: "DNS",
-  instanceName: "Basement Pi-hole",
-  instanceHref: "/instances/i1",
-  app: "Pi-hole",
-  status: "ok",
-  statusDetail: null,
-  pollSeconds: 15,
-  takenAt: NOW - 12_000,
-  snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "enabled" } },
-  actionsEnabled: false,
-  placeholders: [],
-};
+/** A Pi-hole Widget as the Board returns it, Actions off, 12 s old, with these readings and fields. */
+const base = (readings: Parameters<typeof piholeBoardWidget>[0] = {}, over: Parameters<typeof piholeBoardWidget>[1] = {}) =>
+  piholeBoardWidget(
+    { queriesTotal: 22248, percentBlocked: 7.8, ...readings },
+    { snapshotTakenAt: NOW - 12_000, ...over, instance: { name: "Basement Pi-hole", actionsEnabled: false, ...over.instance } },
+  );
 
-/** Each state's view, and whether its Widget offers Pause and Resume. */
-const states: [string, Partial<PiholeWidgetView>, { actions?: boolean }?][] = [
-  ["ok", {}],
-  ["down", { status: "down", takenAt: FOUR_MIN_AGO }],
-  ["invalid password", { status: "auth_error", takenAt: FOUR_MIN_AGO }],
-  ["checking", { status: "unknown", takenAt: FOUR_MIN_AGO }],
-  ["certificate changed", { status: "down", statusDetail: "certificate_changed", takenAt: FOUR_MIN_AGO }],
-  ["down, longest age", { status: "down", takenAt: LONGEST }],
-  ["invalid password, longest age", { status: "auth_error", takenAt: LONGEST }],
-  ["checking, longest age", { status: "unknown", takenAt: LONGEST }],
-  ["certificate changed, longest age", { status: "down", statusDetail: "certificate_changed", takenAt: LONGEST }],
+/** Each state's Widget, and whether it offers Pause and Resume. */
+const states: [string, BoardWidget, { actions?: boolean }?][] = [
+  ["ok", base()],
+  ["down", base({}, { status: "down", snapshotTakenAt: FOUR_MIN_AGO })],
+  ["invalid password", base({}, { status: "auth_error", snapshotTakenAt: FOUR_MIN_AGO })],
+  ["checking", base({}, { status: "unknown", snapshotTakenAt: FOUR_MIN_AGO })],
+  ["certificate changed", base({}, { status: "down", statusDetail: "certificate_changed", snapshotTakenAt: FOUR_MIN_AGO })],
+  ["down, longest age", base({}, { status: "down", snapshotTakenAt: LONGEST })],
+  ["invalid password, longest age", base({}, { status: "auth_error", snapshotTakenAt: LONGEST })],
+  ["checking, longest age", base({}, { status: "unknown", snapshotTakenAt: LONGEST })],
+  ["certificate changed, longest age", base({}, { status: "down", statusDetail: "certificate_changed", snapshotTakenAt: LONGEST })],
   [
     "placeholders",
-    {
-      placeholders: [
-        { entry: "data_point", key: "upstream_latency", position: 3 },
-        { entry: "action", key: "flush_cache", position: 2 },
-      ],
-    },
+    (() => {
+      const w = base();
+      return {
+        ...w,
+        dataPoints: [...w.dataPoints, { key: "upstream_latency", position: 3, placeholder: true as const }],
+        actions: [...w.actions, { key: "flush_cache", position: 2, placeholder: true as const }],
+      };
+    })(),
   ],
-  ["actions on", { actionsEnabled: true }, { actions: true }],
-  [
-    "paused",
-    { actionsEnabled: true, snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "paused", remainingSeconds: 412 } } },
-    { actions: true },
-  ],
-  ["disabled", { snapshot: { queriesTotal: 22248, percentBlocked: 7.8, blocking: { state: "disabled" } } }],
+  ["actions on", base({}, { instance: { actionsEnabled: true } }), { actions: true }],
+  // 6:52 left now: 7:04 when read, 12 s ago.
+  ["paused", base({ blocking: { value: "paused", remainingSeconds: 424 } }, { instance: { actionsEnabled: true } }), { actions: true }],
+  ["disabled", base({ blocking: { value: "disabled" } })],
 ];
 
 declare global {
@@ -66,24 +60,27 @@ declare global {
 }
 
 function States() {
-  const [okTakenAt, setOkTakenAt] = useState(base.takenAt);
+  const [okTakenAt, setOkTakenAt] = useState(NOW - 12_000);
   window.newSnapshot = () => setOkTakenAt(NOW);
   return (
     <Board
-      statuses={states.map(([, v]) => v.status ?? "ok")}
+      statuses={states.map(([, w]) => w.status)}
       asOf={NOW}
-      widgets={states.map(([title, v, options], i) => ({
-        key: title,
-        placement: { x: 0, y: i * 2, w: 4, h: 2 },
-        node: (
-          <PiholeWidget
-            view={{ ...base, ...(title === "ok" ? { takenAt: okTakenAt } : {}), ...v, title }}
-            now={NOW}
-            onRemove={() => undefined}
-            {...(options?.actions ? { onPause: () => undefined, onResume: () => undefined } : {})}
-          />
-        ),
-      }))}
+      widgets={states.map(([title, w, options], i) => {
+        const widget = { ...w, title, ...(title === "ok" ? { snapshotTakenAt: okTakenAt } : {}) };
+        return {
+          key: title,
+          placement: { x: 0, y: i * 2, w: 4, h: 2 },
+          node: (
+            <Widget
+              widget={widget}
+              now={NOW}
+              onRemove={() => undefined}
+              actions={<PiholeActions widget={widget} {...(options?.actions ? { onPause: () => undefined, onResume: () => undefined } : {})} />}
+            />
+          ),
+        };
+      })}
     />
   );
 }

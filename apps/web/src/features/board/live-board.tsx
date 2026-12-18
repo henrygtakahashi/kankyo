@@ -10,9 +10,11 @@ export interface BoardActions {
   pending: Record<string, PendingAction>;
   failures: Record<string, string>;
 }
+import type { BoardWidget } from "@kankyo/core";
 import { Board } from "./board";
-import { PiholeWidget } from "./pihole-widget";
-import { widgetView, type Placeholder } from "./view";
+import { PiholeActions } from "./pihole-actions";
+import type { Placeholder } from "./view";
+import { Widget } from "./widget";
 
 /**
  * The Board as the server describes it, drawn at the time `now` (ms, on the server's clock).
@@ -38,21 +40,36 @@ export function LiveBoard({
         key: widget.id,
         placement: widget.placement,
         node: (
-          <PiholeWidget
-            view={widgetView(widget, now)}
+          <Widget
+            widget={widget}
             now={now}
             {...(onRemove ? { onRemove: (p: Placeholder) => onRemove(widget.id, p.entry, p.position) } : {})}
-            {...(actions
-              ? {
-                  onPause: (minutes: 5 | 15 | 30) => actions.run(widget.instance.id, "pause_blocking", { duration_minutes: minutes }),
-                  onResume: () => actions.run(widget.instance.id, "resume_blocking", {}),
-                  busy: actions.pending[widget.instance.id],
-                  failure: actions.failures[widget.instance.id],
-                }
-              : {})}
+            actions={appPart(widget, actions)}
           />
         ),
       }))}
+    />
+  );
+}
+
+/**
+ * The part of a Widget that belongs to its App: an Action has no Display, so each App with
+ * Actions draws its own row. Pi-hole's is the only one.
+ */
+function appPart(widget: BoardWidget, actions: BoardActions | undefined) {
+  if (widget.instance.app !== "pihole") return null;
+  const id = widget.instance.id;
+  return (
+    <PiholeActions
+      widget={widget}
+      {...(actions
+        ? {
+            onPause: (minutes: 5 | 15 | 30) => actions.run(id, "pause_blocking", { duration_minutes: minutes }),
+            onResume: () => actions.run(id, "resume_blocking", {}),
+            busy: actions.pending[id],
+            failure: actions.failures[id],
+          }
+        : {})}
     />
   );
 }

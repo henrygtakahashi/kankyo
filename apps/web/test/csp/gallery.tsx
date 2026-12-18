@@ -6,6 +6,7 @@
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/martian-mono";
 import "../../src/index.css";
+import type { BoardWidget } from "@kankyo/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Alert } from "@/components/ui/alert";
@@ -28,7 +29,8 @@ import { UiProviders } from "../../src/providers";
 import { LogOutEverywhere } from "../../src/features/auth";
 import { ThemeSwitch } from "../../src/components/theme-switch";
 import { ActivityList } from "../../src/features/activity";
-import { PiholeWidget } from "../../src/features/board";
+import { PiholeActions, Widget } from "../../src/features/board";
+import { piholeBoardWidget } from "../../src/features/board/testing/pihole-board-widget";
 import { InstanceList } from "../../src/features/instances";
 
 const NOW = Date.UTC(2026, 11, 5, 12, 0, 0);
@@ -109,53 +111,27 @@ function Gallery() {
         </AlertDialogContent>
       </AlertDialog>
       {/* Last, so it doesn't push the dialog's trigger out of the test's viewport. */}
-      <PiholeWidget
-        now={NOW}
+      <GalleryWidget
         onRemove={() => undefined}
-        view={{
-          title: "DNS",
-          instanceName: "Basement Pi-hole",
-          instanceHref: "/instances/i1",
-          app: "Pi-hole",
-          status: "down",
-          statusDetail: "certificate_changed",
-          pollSeconds: 15,
-          takenAt: NOW - 240_000,
-          snapshot: {
-            queriesTotal: 22248,
-            percentBlocked: 7.8,
-            blocking: { state: "paused", remainingSeconds: 120 },
-          },
-          actionsEnabled: false,
-          placeholders: [
-            { entry: "data_point", key: "upstream_latency", position: 3 },
-            { entry: "action", key: "flush_cache", position: 2 },
-          ],
-        }}
+        widget={(() => {
+          const w = piholeBoardWidget(
+            { blocking: { value: "paused", remainingSeconds: 360 }, queriesTotal: 22248, percentBlocked: 7.8 },
+            { status: "down", statusDetail: "certificate_changed", snapshotTakenAt: NOW - 240_000, instance: { name: "Basement Pi-hole", actionsEnabled: false } },
+          );
+          return {
+            ...w,
+            dataPoints: [...w.dataPoints, { key: "upstream_latency", position: 3, placeholder: true as const }],
+            actions: [...w.actions, { key: "flush_cache", position: 2, placeholder: true as const }],
+          };
+        })()}
       />
       {/* Actions on, paused, after a failed Resume. */}
-      <PiholeWidget
-        now={NOW}
-        onPause={() => undefined}
-        onResume={() => undefined}
+      <GalleryWidget
         failure="Resume failed: instance unreachable."
-        view={{
-          title: "DNS with Actions",
-          instanceName: "Basement Pi-hole",
-          instanceHref: "/instances/i2",
-          app: "Pi-hole",
-          status: "ok",
-          statusDetail: null,
-          pollSeconds: 15,
-          takenAt: NOW - 3_000,
-          snapshot: {
-            queriesTotal: 22248,
-            percentBlocked: 7.8,
-            blocking: { state: "paused", remainingSeconds: 290 },
-          },
-          actionsEnabled: true,
-          placeholders: [],
-        }}
+        widget={piholeBoardWidget(
+          { blocking: { value: "paused", remainingSeconds: 293 }, queriesTotal: 22248, percentBlocked: 7.8 },
+          { title: "DNS with Actions", snapshotTakenAt: NOW - 3_000, instance: { id: "i2", name: "Basement Pi-hole", actionsEnabled: true } },
+        )}
       />
       {/* Live Statuses: ok, down, and checking… with no data yet. */}
       <InstanceList
@@ -232,3 +208,15 @@ createRoot(document.getElementById("root")!).render(
     </UiProviders>
   </StrictMode>,
 );
+
+/** A Pi-hole Widget as the Board draws it, with its Actions row. */
+function GalleryWidget({ widget, failure, onRemove }: { widget: BoardWidget; failure?: string; onRemove?: () => void }) {
+  return (
+    <Widget
+      widget={widget}
+      now={NOW}
+      onRemove={onRemove}
+      actions={<PiholeActions widget={widget} failure={failure} onPause={() => undefined} onResume={() => undefined} />}
+    />
+  );
+}

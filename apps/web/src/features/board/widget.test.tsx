@@ -1,30 +1,33 @@
 // @vitest-environment jsdom
+import type { BoardWidget, StatusValue } from "@kankyo/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PiholeWidget } from "./pihole-widget";
-import type { Blocking, PiholeWidgetView } from "./view";
+import { PiholeActions, type PiholeActionsProps } from "./pihole-actions";
+import { piholeBoardWidget } from "./testing/pihole-board-widget";
+import { Widget } from "./widget";
 
 const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
 
-function view(blocking: Blocking): PiholeWidgetView {
-  return {
-    title: "DNS",
-    instanceName: "Pi-hole",
-    app: "pihole",
-    status: "ok",
-    pollSeconds: 15,
-    takenAt: NOW - 12_000,
-    snapshot: { queriesTotal: 48213, percentBlocked: 12.4, blocking },
-    actionsEnabled: true,
-  };
-}
+/** A Pi-hole Widget whose Snapshot is 12 s old, with this blocking state. */
+const pihole = (blocking: StatusValue, over: Partial<BoardWidget> = {}) =>
+  piholeBoardWidget({ blocking }, { snapshotTakenAt: NOW - 12_000, ...over });
+
+/** Paused with 6:52 left now: 7:04 when Pi-hole was read, 12 s ago. */
+const PAUSED: StatusValue = { value: "paused", remainingSeconds: 424 };
 
 afterEach(cleanup);
 
+type Handlers = Omit<PiholeActionsProps, "widget">;
+
+/** A Widget as the Board draws it, with Pi-hole's Actions row. */
+function draw(w: BoardWidget, { now = NOW, ...handlers }: Partial<Handlers> & { now?: number } = {}) {
+  return <Widget widget={w} now={now} actions={<PiholeActions widget={w} onPause={() => {}} onResume={() => {}} {...handlers} />} />;
+}
+
 /** Renders one Widget and returns it, found by its role and name. */
-function widget(blocking: Blocking) {
-  const { container } = render(<PiholeWidget view={view(blocking)} now={NOW} onPause={() => {}} onResume={() => {}} />);
+function widget(blocking: StatusValue) {
+  const { container } = render(draw(pihole(blocking)));
   return within(within(container).getByRole("article", { name: "DNS, Pi-hole" }));
 }
 
@@ -36,10 +39,10 @@ const unreachable = (el: HTMLElement) => el.closest("[inert]") !== null;
 
 describe("the actions row when blocking is paused", () => {
   it("keeps the Pause buttons exactly where they were: same buttons, same order, Resume's place already taken", () => {
-    const ok = widget({ state: "enabled" });
+    const ok = widget({ value: "enabled" });
     const okOrder = buttonOrder(ok);
     cleanup();
-    const paused = widget({ state: "paused", remainingSeconds: 412 });
+    const paused = widget(PAUSED);
 
     expect(okOrder).toEqual(["5 min", "15 min", "30 min", "Resume"]);
     expect(buttonOrder(paused)).toEqual(okOrder);
@@ -51,18 +54,18 @@ describe("the actions row when blocking is paused", () => {
   });
 
   it("offers Resume only while paused; otherwise it can't be reached", () => {
-    const ok = widget({ state: "enabled" });
+    const ok = widget({ value: "enabled" });
     expect(unreachable(ok.getByRole("button", { name: "Resume", hidden: true }))).toBe(true);
     cleanup();
 
-    const paused = widget({ state: "paused", remainingSeconds: 412 });
+    const paused = widget(PAUSED);
     const resume = paused.getByRole("button", { name: "Resume" });
     expect(unreachable(resume)).toBe(false);
     expect(resume).toHaveProperty("disabled", false);
   });
 
   it("shows paused blocking first, with the time left in words, not by colour alone", () => {
-    const paused = widget({ state: "paused", remainingSeconds: 412 });
+    const paused = widget(PAUSED);
     const terms = paused.getAllByRole("term").map((t) => t.textContent);
     const definitions = paused.getAllByRole("definition").map((d) => d.textContent);
 
@@ -72,15 +75,15 @@ describe("the actions row when blocking is paused", () => {
 });
 
 describe("keyboard focus around an Action", () => {
-  const props = (blocking: Blocking, busy?: 5 | 15 | 30 | "resume") => ({ view: view(blocking), now: NOW, busy, onPause: vi.fn(), onResume: vi.fn() });
+  const props = (blocking: StatusValue, busy?: 5 | 15 | 30 | "resume") => ({ w: pihole(blocking), busy, onPause: vi.fn(), onResume: vi.fn() });
+  const drawn = ({ w, ...handlers }: ReturnType<typeof props> & { failure?: string }) => draw(w, handlers);
 
   it("keeps focus on the pressed button while it is busy: it stays reachable but can't be pressed again", async () => {
-    const first = props({ state: "enabled" });
-    const { rerender } = render(<PiholeWidget {...first} />);
+    const { rerender } = render(drawn(props({ value: "enabled" })));
     const five = screen.getByRole("button", { name: "5 min" });
     five.focus();
-    const busy = props({ state: "enabled" }, 5);
-    rerender(<PiholeWidget {...busy} />);
+    const busy = props({ value: "enabled" }, 5);
+    rerender(drawn(busy));
 
     expect(document.activeElement).toBe(five);
     expect(five).toHaveProperty("disabled", false);
@@ -90,16 +93,20 @@ describe("keyboard focus around an Action", () => {
   });
 
   it("keeps focus on the pressed button when the Action fails and the Instance is being checked again", async () => {
-    const enabled = { state: "enabled" } as const;
-    const checking = (busy?: 5) => ({ ...props(enabled, busy), view: { ...view(enabled), status: "unknown" as const }, failure: "Pause failed: instance unreachable." });
-    const { rerender } = render(<PiholeWidget {...props(enabled)} />);
+    const enabled = { value: "enabled" };
+    const checking = (busy?: 5) => ({
+      ...props(enabled, busy),
+      w: pihole(enabled, { status: "unknown" }),
+      failure: "Pause failed: instance unreachable.",
+    });
+    const { rerender } = render(drawn(props(enabled)));
     const five = screen.getByRole("button", { name: "5 min" });
     five.focus();
-    rerender(<PiholeWidget {...props(enabled, 5)} />);
+    rerender(drawn(props(enabled, 5)));
     // The Board comes back checking… while the Action is still marked out, then the mark clears.
-    rerender(<PiholeWidget {...checking(5)} />);
+    rerender(drawn(checking(5)));
     const settled = checking();
-    rerender(<PiholeWidget {...settled} />);
+    rerender(drawn(settled));
 
     expect(document.activeElement).toBe(five);
     expect(five.getAttribute("aria-disabled")).toBe("true");
@@ -109,10 +116,10 @@ describe("keyboard focus around an Action", () => {
   });
 
   it("once focus leaves the Action row, its blocked buttons are out of the Tab order again", async () => {
-    const enabled = { state: "enabled" } as const;
+    const enabled = { value: "enabled" };
     const { rerender } = render(
       <>
-        <PiholeWidget {...props(enabled)} />
+        {drawn(props(enabled))}
         <button type="button">after</button>
       </>,
     );
@@ -120,7 +127,7 @@ describe("keyboard focus around an Action", () => {
     five.focus();
     rerender(
       <>
-        <PiholeWidget {...props(enabled)} view={{ ...view(enabled), status: "unknown" }} />
+        {drawn({ ...props(enabled), w: pihole(enabled, { status: "unknown" }) })}
         <button type="button">after</button>
       </>,
     );
@@ -130,13 +137,70 @@ describe("keyboard focus around an Action", () => {
   });
 
   it("moves focus to the first Pause button when Resume goes away after resuming", () => {
-    const { rerender } = render(<PiholeWidget {...props({ state: "paused", remainingSeconds: 412 })} />);
+    const { rerender } = render(drawn(props(PAUSED)));
     screen.getByRole("button", { name: "Resume" }).focus();
-    rerender(<PiholeWidget {...props({ state: "paused", remainingSeconds: 412 }, "resume")} />);
+    rerender(drawn(props(PAUSED, "resume")));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Resume" }));
-    rerender(<PiholeWidget {...props({ state: "enabled" })} />);
+    rerender(drawn(props({ value: "enabled" })));
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "5 min" }));
+  });
+});
+
+describe("a Widget drawn from its Data points' Displays", () => {
+  /** A Widget holding these Data points, in this order, with no App-specific row. */
+  const holding = (dataPoints: BoardWidget["dataPoints"], over: Partial<BoardWidget> = {}) =>
+    piholeBoardWidget({}, { title: "Mixed", snapshotTakenAt: NOW - 12_000, dataPoints, actions: [], ...over });
+  const show = (w: BoardWidget) => {
+    render(<Widget widget={w} now={NOW} />);
+    return within(screen.getByRole("article", { name: "Mixed, Pi-hole" }));
+  };
+  /** The 0 to 100 scale under a reading: drawn only, so found as the reading's second part. */
+  const scaleOf = (definition: HTMLElement) => definition.children[1] as HTMLElement | undefined;
+
+  it("draws the readings in the order the Widget stores them, each by its Display", () => {
+    const mixed = show(
+      holding([
+        { key: "load", label: "Load", kind: "percent", unit: "%", display: "number", value: 31 },
+        { key: "state", label: "State", kind: "status", display: "status_badge", value: { value: "disabled" } },
+        { key: "jobs", label: "Jobs", kind: "count", display: "number", value: 1204 },
+        { key: "names", label: "Names", kind: "list", display: "list", value: ["alpha", "beta"] },
+      ]),
+    );
+    expect(mixed.getAllByRole("term").map((t) => t.textContent)).toEqual(["Load", "State", "Jobs", "Names"]);
+    const [load, state, jobs, names] = mixed.getAllByRole("definition");
+    // Numbers follow the browser's locale: 31.0 or 31,0.
+    expect(load!.textContent).toMatch(/^31[.,]0\s?%$/);
+    expect(state!.textContent).toBe("disabled");
+    expect(jobs!.textContent).toBe(new Intl.NumberFormat().format(1204));
+    expect(within(names!).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["alpha", "beta"]);
+  });
+
+  it("gives every percent reading its 0 to 100 scale, whatever the App", () => {
+    const two = show(
+      holding([
+        { key: "cpu", label: "CPU", kind: "percent", unit: "%", display: "number", value: 25 },
+        { key: "jobs", label: "Jobs", kind: "count", display: "number", value: 7 },
+        { key: "disk", label: "Disk", kind: "percent", unit: "%", display: "number", value: 80 },
+      ]),
+    );
+    const [cpu, jobs, disk] = two.getAllByRole("definition");
+    expect((scaleOf(cpu!)?.firstElementChild as HTMLElement).style.transform).toBe("scaleX(0.25)");
+    expect((scaleOf(disk!)?.firstElementChild as HTMLElement).style.transform).toBe("scaleX(0.8)");
+    expect(scaleOf(jobs!)).toBeUndefined();
+  });
+
+  it("draws a reading not read yet as a dash, with no unit and no scale", () => {
+    const empty = show(holding([{ key: "cpu", label: "CPU", kind: "percent", unit: "%", display: "number", value: null }]));
+    const [cpu] = empty.getAllByRole("definition");
+    expect(cpu!.textContent).toBe("—");
+    expect(scaleOf(cpu!)).toBeUndefined();
+  });
+
+  it("has no Actions row of its own: that part belongs to the App", () => {
+    const plain = show(holding([{ key: "jobs", label: "Jobs", kind: "count", display: "number", value: 7 }]));
+    expect(plain.queryAllByRole("button", { hidden: true })).toEqual([]);
+    expect(plain.queryByText(/Actions are off/)).toBeNull();
   });
 });
 
@@ -157,8 +221,7 @@ describe("the age line's fill", () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
   });
 
-  const at = (age: number) => ({ ...view({ state: "enabled" }), takenAt: NOW - age * 1000 });
-  const draw = (v: PiholeWidgetView, now = NOW) => <PiholeWidget view={v} now={now} onPause={() => {}} onResume={() => {}} />;
+  const at = (age: number) => pihole({ value: "enabled" }, { snapshotTakenAt: NOW - age * 1000 });
 
   it("sweeps once, smoothly, from the Snapshot's age to full: the clock's ticks don't move it", () => {
     const animate = stubMotion(false);
@@ -169,15 +232,15 @@ describe("the age line's fill", () => {
       easing: "linear",
       fill: "forwards",
     });
-    rerender(draw(at(12), NOW + 1000));
-    rerender(draw(at(12), NOW + 2000));
+    rerender(draw(at(12), { now: NOW + 1000 }));
+    rerender(draw(at(12), { now: NOW + 2000 }));
     expect(animate).toHaveBeenCalledTimes(1);
   });
 
   it("starts afresh from empty when a new Snapshot arrives", () => {
     const animate = stubMotion(false);
     const { rerender } = render(draw(at(12)));
-    rerender(draw({ ...at(0) }, NOW));
+    rerender(draw(at(0)));
     expect(animate).toHaveBeenCalledTimes(2);
     expect(animate).toHaveBeenLastCalledWith([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
       duration: 15000,
@@ -208,7 +271,7 @@ describe("the age line's fill", () => {
     const { container, rerender } = render(draw(at(12)));
     expect(animate).not.toHaveBeenCalled();
     expect(fillOf(container).style.transform).toBe("scaleX(0.8)");
-    rerender(draw(at(12), NOW + 1500));
+    rerender(draw(at(12), { now: NOW + 1500 }));
     expect(fillOf(container).style.transform).toBe("scaleX(0.9)");
   });
 });
